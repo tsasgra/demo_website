@@ -5,6 +5,7 @@
   FG.mountShell('transactions', user);
 
   const $ = (id) => document.getElementById(id);
+  const num = FG.fmt.num;
   const params = new URLSearchParams(location.search);
   const f = {
     month: /^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : FG.month.current(),
@@ -14,11 +15,10 @@
   };
   let txs = [];
 
-  $('newBtn').innerHTML = FG.icon('plus', 18) + 'Ghi khoản mới';
   $('csvBtn').innerHTML = FG.icon('download', 18) + 'Xuất CSV';
-  $('prevMonth').innerHTML = FG.icon('chevL');
-  $('nextMonth').innerHTML = FG.icon('chevR');
-  $('searchIc').innerHTML = FG.icon('search', 18);
+  $('prevMonth').innerHTML = FG.icon('chevL', 18);
+  $('nextMonth').innerHTML = FG.icon('chevR', 18);
+  $('searchIc').innerHTML = FG.icon('search', 17);
 
   function fillCategories() {
     const groups = f.type === 'all' ? ['expense', 'income'] : [f.type];
@@ -32,51 +32,65 @@
     $('catFilter').value = f.category;
   }
 
-  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  // Bỏ dấu để tìm "pho" vẫn ra "Phở"
+  const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  function mark(text) {
+    const q = fold(f.q.trim());
+    if (!q) return FG.esc(text);
+    const i = fold(text).indexOf(q);
+    if (i < 0) return FG.esc(text);
+    return FG.esc(text.slice(0, i)) + `<mark class="mark">${FG.esc(text.slice(i, i + q.length))}</mark>` + FG.esc(text.slice(i + q.length));
+  }
 
   function filtered() {
-    const q = norm(f.q.trim());
+    const q = fold(f.q.trim());
     return txs.filter(
       (t) =>
         t.date.startsWith(f.month) &&
         (f.type === 'all' || t.type === f.type) &&
         (f.category === 'all' || t.category === f.category) &&
-        (!q || norm((t.note || '') + ' ' + FG.cat(t.category).name).includes(q))
+        (!q || fold((t.note || '') + ' ' + FG.cat(t.category).name).includes(q))
     );
   }
 
   function render() {
-    $('monthLabel').textContent = FG.month.label(f.month);
+    const monthWord = FG.month.label(f.month);
+    $('monthLabel').textContent = monthWord;
     $('nextMonth').disabled = f.month >= FG.month.current();
+    document.querySelectorAll('#typeSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.type === f.type));
     const list = filtered();
     const t = FG.calc.totals(list);
 
     $('summary').innerHTML = `
-      <span class="pos">Thu<b>+${FG.fmt.money(t.income)}</b></span>
-      <span>Chi<b>−${FG.fmt.money(t.expense)}</b></span>
-      <span>Chênh lệch<b style="color:${t.net < 0 ? 'var(--rose)' : 'inherit'}">${t.net < 0 ? '−' : ''}${FG.fmt.money(Math.abs(t.net))}</b></span>
-      <span class="count">${t.count} giao dịch</span>`;
+      <div><dt>Thu</dt><dd class="num is-income">${t.income ? '+' : ''}${num(t.income)}<small>đ</small></dd></div>
+      <div><dt>Chi</dt><dd class="num">${t.expense ? '−' : ''}${num(t.expense)}<small>đ</small></dd></div>
+      <div><dt>Chênh lệch</dt><dd class="num${t.net < 0 ? ' is-negative' : ''}">${t.net < 0 ? '−' : ''}${num(Math.abs(t.net))}<small>đ</small></dd></div>
+      <div class="count"><dt>Số giao dịch</dt><dd class="num">${t.count}</dd></div>`;
 
     if (!list.length) {
       const filtering = f.type !== 'all' || f.category !== 'all' || f.q.trim();
       $('ledger').innerHTML = filtering
-        ? `<div class="panel empty"><b>Không có giao dịch khớp bộ lọc</b>Thử đổi loại, danh mục hoặc từ khóa tìm kiếm.<br><button class="btn btn-ghost" id="clearFilter" type="button">Bỏ lọc</button></div>`
-        : `<div class="panel empty"><b>Chưa có giao dịch trong ${FG.month.label(f.month).toLowerCase()}</b>Ghi khoản thu hoặc chi để chúng xuất hiện ở đây.<br><a class="btn btn-primary" href="record.html">${FG.icon('plus', 18)}Ghi khoản mới</a></div>`;
+        ? `<div class="empty"><strong>Không có giao dịch nào khớp bộ lọc</strong>${
+            f.q.trim() ? `Không tìm thấy “${FG.esc(f.q.trim())}” trong ${monthWord.toLowerCase()}.` : 'Thử chọn loại hoặc danh mục khác.'
+          }<br><button class="btn btn-ghost" type="button" id="clearFilter">Xóa bộ lọc</button></div>`
+        : `<div class="empty"><strong>${monthWord} chưa có giao dịch nào</strong>Ghi khoản thu hoặc chi để sổ bắt đầu có dòng.<br><a class="btn btn-primary" href="record.html">${FG.icon('plus', 18)}Ghi khoản mới</a></div>`;
       const c = $('clearFilter');
       if (c) c.addEventListener('click', clearFilters);
       return;
     }
 
     const days = {};
-    list.forEach((t) => (days[t.date] = days[t.date] || []).push(t));
+    list.forEach((x) => (days[x.date] = days[x.date] || []).push(x));
     $('ledger').innerHTML = Object.keys(days)
       .sort((a, b) => b.localeCompare(a))
       .map((d) => {
-        const dt = FG.calc.totals(days[d]);
-        const net = dt.net;
-        return `<section class="day-group">
-          <div class="day-head"><b>${FG.date.label(d)}</b><span>${net >= 0 ? '+' : '−'}${FG.fmt.money(Math.abs(net))}</span></div>
-          <div class="panel"><ul class="tx-list">${days[d].map((t) => FG.txRow(t, { actions: true })).join('')}</ul></div>
+        const net = FG.calc.totals(days[d]).net;
+        const dt = FG.date.parse(d);
+        const lab = FG.date.label(d);
+        const name = lab.includes(',') ? lab.split(',')[0] : lab;
+        return `<section class="book-day" aria-label="${name}, ${FG.date.short(d)}">
+          <div class="day-side"><div class="day-num num">${String(dt.getDate()).padStart(2, '0')}</div><div class="day-name">${name}, tháng ${dt.getMonth() + 1}</div><div class="day-net num">${net >= 0 ? '+' : '−'}${num(Math.abs(net))} đ</div></div>
+          <ul class="rows">${days[d].map((x) => FG.txRow(x, { actions: true, link: true, mark })).join('')}</ul>
         </section>`;
       })
       .join('');
@@ -87,9 +101,9 @@
     f.category = 'all';
     f.q = '';
     $('q').value = '';
-    document.querySelectorAll('#typeSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.type === 'all'));
     fillCategories();
     render();
+    $('q').focus();
   }
 
   async function reload() {
@@ -98,55 +112,61 @@
   }
 
   // ----- Sự kiện -----
-  $('prevMonth').addEventListener('click', () => {
-    f.month = FG.month.shift(f.month, -1);
+  const goMonth = (n) => {
+    const next = FG.month.shift(f.month, n);
+    if (next > FG.month.current()) return;
+    f.month = next;
     history.replaceState(null, '', '?month=' + f.month);
     render();
-  });
-  $('nextMonth').addEventListener('click', () => {
-    if (f.month >= FG.month.current()) return;
-    f.month = FG.month.shift(f.month, 1);
-    history.replaceState(null, '', '?month=' + f.month);
+  };
+  $('prevMonth').addEventListener('click', () => goMonth(-1));
+  $('nextMonth').addEventListener('click', () => goMonth(1));
+  $('typeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    f.type = b.dataset.type;
+    fillCategories();
     render();
   });
-  document.querySelectorAll('#typeSeg button').forEach((b) =>
-    b.addEventListener('click', () => {
-      f.type = b.dataset.type;
-      document.querySelectorAll('#typeSeg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-      fillCategories();
-      render();
-    })
-  );
   $('catFilter').addEventListener('change', (e) => {
     f.category = e.target.value;
     render();
   });
+  let qt;
   $('q').addEventListener('input', (e) => {
-    f.q = e.target.value;
-    render();
+    clearTimeout(qt);
+    qt = setTimeout(() => {
+      f.q = e.target.value;
+      render();
+    }, 120);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) {
+      e.preventDefault();
+      $('q').focus();
+    }
   });
 
   $('ledger').addEventListener('click', (e) => {
     const del = e.target.closest('[data-del]');
     if (del) {
-      e.stopPropagation();
       FG.deleteTx(del.dataset.del, reload);
       return;
     }
-    if (e.target.closest('a')) return;
-    const li = e.target.closest('.tx');
-    if (li) location.href = 'record.html?id=' + li.dataset.id;
+    if (e.target.closest('a,button')) return;
+    const row = e.target.closest('.row');
+    if (row) location.href = 'record.html?id=' + encodeURIComponent(row.dataset.id);
   });
 
   $('csvBtn').addEventListener('click', () => {
-    const list = filtered();
+    const list = filtered().sort((a, b) => a.date.localeCompare(b.date));
     if (!list.length) {
       FG.toast('Không có giao dịch nào để xuất trong bộ lọc hiện tại.');
       return;
     }
     const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-    const rows = [['Ngày', 'Loại', 'Danh mục', 'Tài khoản', 'Số tiền', 'Ghi chú']].concat(
-      list.map((t) => [t.date, t.type === 'income' ? 'Thu' : 'Chi', FG.cat(t.category).name, FG.account(t.account).name, (t.type === 'income' ? '' : '-') + t.amount, t.note || ''])
+    const rows = [['Ngày', 'Loại', 'Danh mục', 'Tài khoản', 'Ghi chú', 'Số tiền']].concat(
+      list.map((t) => [t.date, t.type === 'income' ? 'Thu' : 'Chi', FG.cat(t.category).name, FG.account(t.account).name, t.note || '', (t.type === 'income' ? '' : '-') + t.amount])
     );
     const csv = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
     const a = document.createElement('a');

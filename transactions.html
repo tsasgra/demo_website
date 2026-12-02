@@ -6,50 +6,47 @@
   <title>Sổ giao dịch · FinGuard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body data-page="transactions">
-  <div class="app">
-    <aside class="sidebar" id="sidebar"></aside>
+  <header class="topbar" id="topbar"></header>
 
-    <main class="main">
-      <header class="page-head">
-        <div>
-          <h1>Sổ giao dịch</h1>
-          <p class="sub">Mọi khoản thu chi bạn đã ghi, xếp theo ngày.</p>
-        </div>
-        <div class="head-actions">
-          <button class="btn btn-ghost" id="csvBtn" type="button"></button>
-          <a class="btn btn-primary btn-new" href="record.html" id="newBtn"></a>
-        </div>
-      </header>
-
-      <div class="toolbar">
-        <div class="month-nav">
-          <button class="icon-btn" id="prevMonth" aria-label="Tháng trước"></button>
-          <span class="label" id="monthLabel" aria-live="polite"></span>
-          <button class="icon-btn" id="nextMonth" aria-label="Tháng sau"></button>
-        </div>
-        <div class="seg" role="group" aria-label="Lọc theo loại" id="typeSeg">
-          <button type="button" data-type="all" aria-pressed="true">Tất cả</button>
-          <button type="button" data-type="income" aria-pressed="false">Thu</button>
-          <button type="button" data-type="expense" aria-pressed="false">Chi</button>
-        </div>
-        <label class="visually-hidden" for="catFilter">Lọc theo danh mục</label>
-        <select class="select" id="catFilter"></select>
-        <div class="search">
-          <span id="searchIc"></span>
-          <label class="visually-hidden" for="q">Tìm theo ghi chú hoặc danh mục</label>
-          <input class="input" id="q" type="search" placeholder="Tìm theo ghi chú, danh mục…" autocomplete="off">
-        </div>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Sổ giao dịch</h1>
+        <p>Mọi khoản thu chi bạn đã ghi, xếp theo ngày.</p>
       </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost" type="button" id="csvBtn"></button>
+      </div>
+    </div>
 
-      <div class="summary" id="summary" aria-live="polite"></div>
-      <div class="ledger" id="ledger"></div>
-    </main>
-  </div>
+    <div class="toolbar" role="search" aria-label="Lọc giao dịch">
+      <div class="month-pick">
+        <button class="icon-btn" type="button" id="prevMonth" aria-label="Tháng trước"></button>
+        <b id="monthLabel" aria-live="polite"></b>
+        <button class="icon-btn" type="button" id="nextMonth" aria-label="Tháng sau"></button>
+      </div>
+      <div class="seg" role="group" aria-label="Lọc theo loại" id="typeSeg">
+        <button type="button" data-type="all" aria-pressed="true">Tất cả</button>
+        <button type="button" data-type="income" aria-pressed="false">Thu</button>
+        <button type="button" data-type="expense" aria-pressed="false">Chi</button>
+      </div>
+      <label class="sr-only" for="catFilter">Lọc theo danh mục</label>
+      <select class="txt" id="catFilter"></select>
+      <div class="search">
+        <label class="sr-only" for="q">Tìm theo ghi chú hoặc danh mục</label>
+        <input class="txt" id="q" type="search" placeholder="Tìm theo ghi chú, danh mục…" autocomplete="off">
+        <span id="searchIc"></span>
+      </div>
+    </div>
+
+    <dl class="note sum" id="summary" aria-live="polite"></dl>
+    <div class="book" id="ledger"></div>
+  </main>
+
   <nav class="tabbar" id="tabbar" aria-label="Điều hướng"></nav>
 
   <script src="js/config.js"></script>

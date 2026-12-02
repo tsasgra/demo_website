@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinGuard — Ghi thu chi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.rec-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:start}
+
+/* ---------- Phiếu nhập ---------- */
+.entry{padding:14px}
+.entry .note{transition:box-shadow .15s}
+.entry .note:focus-within{box-shadow:inset 0 0 0 1px var(--frame),0 0 0 2px var(--accent)}
+.e-note{position:relative;padding:22px 30px 0;display:flex;flex-direction:column;min-height:262px}
+.e-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.seg.on-note{background:var(--strip);border-color:var(--frame)}
+.seg.on-note span{color:var(--on-note-muted);height:34px}
+.seg.on-note input:checked + span{background:rgba(251,246,234,.13);color:var(--on-note);box-shadow:inset 0 0 0 1px var(--frame)}
+.e-date{font-size:13px;color:var(--on-note-muted)}
+.e-label{margin:22px 0 0;font-size:14px;color:var(--on-note-muted);font-weight:500}
+.e-amount{display:flex;align-items:baseline;gap:6px;font-family:var(--display);font-weight:800;line-height:1;margin-top:4px}
+.e-sign{font-size:clamp(48px,6vw,80px);width:.6em;color:var(--on-note-muted)}
+.e-amount input{flex:0 1 auto;width:1.2ch;min-width:.6em;max-width:100%;background:transparent;border:0;outline:none;padding:0;font:inherit;font-size:clamp(64px,8.2vw,104px);letter-spacing:.005em;color:var(--on-note);caret-color:var(--engrave)}
+.e-amount input::placeholder{color:rgba(251,246,234,.3)}
+.e-cur{font-size:clamp(28px,3vw,40px);font-weight:700;color:var(--on-note-muted)}
+.entry[data-type="income"] .e-sign,.entry[data-type="income"] .e-amount input{color:var(--income)}
+.e-err{margin:6px 0 0;min-height:20px;font-size:13px;color:#FFC7BC}
+.quick{position:relative;margin:auto -30px 0;display:flex;flex-wrap:wrap;gap:8px;padding:14px 30px 16px;border-top:1px solid var(--frame);background:var(--strip)}
+.quick button{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--frame);background:transparent;color:var(--on-note-muted);font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;transition:background .15s,color .15s}
+.quick button:hover{background:rgba(251,246,234,.1);color:var(--on-note)}
+
+.e-body{padding:24px 12px 6px}
+.e-body .field + .field,.e-body .field + .two{margin-top:22px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{position:relative}
+.tile input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tile > span{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--text);transition:border-color .15s,background .15s}
+.tile:hover > span{border-color:var(--line-2)}
+.tile i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.tile input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
+.tile input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.accs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.accs .tile > span{height:auto;padding:11px 12px;flex-direction:column;align-items:flex-start;gap:2px}
+.accs .a-name{display:flex;align-items:center;gap:8px;font-weight:600}
+.accs .a-name svg{color:var(--accent)}
+.accs .a-bal{font-size:12.5px;color:var(--faint)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px}
+.e-foot{display:flex;align-items:center;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.e-hint{margin-left:auto;font-size:13px;color:var(--faint);display:flex;align-items:center;gap:5px}
+.e-foot .btn-lg{min-width:190px}
+
+/* ---------- Đã ghi hôm nay ---------- */
+.today{padding:22px 24px 10px;position:sticky;top:88px}
+.today .sec-head{margin-bottom:14px}
+.t-sum{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
+.t-sum div{padding:10px 14px}
+.t-sum div + div{border-left:1px solid var(--line)}
+.t-sum dt{font-size:12.5px;color:var(--muted)}
+.t-sum dd{margin:0;font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;letter-spacing:.01em}
+.today .row.has-actions{grid-template-columns:34px minmax(0,1fr) auto auto}
+.row-act{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.row:hover .row-act,.row:focus-within .row-act,.row.is-editing .row-act{opacity:1}
+.row-act .icon-btn{width:32px;height:32px}
+.row.is-editing{background:var(--accent-soft)}
+.empty{padding:22px 4px 18px;color:var(--muted);font-size:14px}
+.empty strong{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+
+@media (hover:none){ .row-act{opacity:1} }
+@media (max-width:1100px){
+  .rec-grid{grid-template-columns:1fr;gap:28px}
+  .today{position:static}
+}
+@media (max-width:760px){
+  .entry{padding:8px;border-radius:16px}
+  .e-note{padding:18px 18px 0;min-height:0}
+  .e-top{flex-wrap:wrap}
+  .e-label{margin-top:16px}
+  .quick{margin:14px -18px 0;padding:12px 18px 14px;gap:6px}
+  .quick button{font-size:17px;padding:0 10px}
+  .e-body{padding:20px 6px 4px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .accs{grid-template-columns:1fr}
+  .accs .tile > span{flex-direction:row;justify-content:space-between;align-items:center}
+  .two{grid-template-columns:1fr}
+  .e-hint{display:none}
+  .e-foot{flex-wrap:wrap}
+  .e-foot .btn-lg{flex:1;min-width:0}
+  .today{padding:18px 16px 6px;border-radius:16px}
+}
+</style>
+</head>
+<body>
+<header class="topbar"></header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <h1 id="page-title">Ghi thu chi</h1>
+      <p id="page-sub">Nhập một khoản tiền vừa vào hoặc vừa ra.</p>
+    </div>
+  </div>
+
+  <div class="rec-grid">
+    <form class="panel entry" id="entry" data-type="expense" novalidate aria-labelledby="page-title">
+      <div class="note">
+        <svg class="note-art" id="note-art" aria-hidden="true"></svg>
+        <div class="e-note">
+          <div class="e-top">
+            <div class="seg on-note" role="radiogroup" aria-label="Loại giao dịch">
+              <label><input type="radio" name="type" value="expense" checked><span>Khoản chi</span></label>
+              <label><input type="radio" name="type" value="income"><span>Khoản thu</span></label>
+            </div>
+            <span class="e-date" id="e-date">Thứ Năm, 03/12/2026</span>
+          </div>
+          <label class="e-label" for="amt" id="amt-label">Số tiền chi</label>
+          <div class="e-amount num">
+            <span class="e-sign" id="sign" aria-hidden="true">−</span>
+            <input id="amt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="amt-err">
+            <span class="e-cur" aria-hidden="true">đ</span>
+          </div>
+          <p class="e-err" id="amt-err" aria-live="polite"></p>
+          <div class="quick" id="quick" role="group" aria-label="Chọn nhanh số tiền"></div>
+        </div>
+      </div>
+
+      <div class="e-body">
+        <fieldset class="field">
+          <legend class="lbl">Danh mục</legend>
+          <div class="tiles" id="cats"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend class="lbl" id="acc-legend">Trả từ</legend>
+          <div class="accs" id="accs"></div>
+        </fieldset>
+        <div class="two field">
+          <label><span class="lbl">Ngày</span><input class="txt" type="date" id="day" value="2026-12-03" max="2026-12-03"></label>
+          <label><span class="lbl">Ghi chú</span><input class="txt" id="noteIn" maxlength="80" autocomplete="off" placeholder="Ví dụ: Cơm trưa với nhóm"></label>
+        </div>
+        <div class="e-foot">
+          <button class="btn btn-danger" type="button" id="del-btn" hidden>Xóa giao dịch</button>
+          <button class="btn btn-ghost" type="button" id="cancel-btn" hidden>Hủy sửa</button>
+          <span class="e-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> để lưu</span>
+          <button class="btn btn-primary btn-lg" type="submit" id="save">Lưu khoản chi</button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="panel today" aria-labelledby="today-title">
+      <div class="sec-head">
+        <h2 id="today-title">Đã ghi hôm nay</h2>
+        <a class="link" href="so.html">Xem tất cả</a>
+      </div>
+      <dl class="t-sum">
+        <div><dt>Thu</dt><dd class="num is-income" id="t-in">0 đ</dd></div>
+        <div><dt>Chi</dt><dd class="num" id="t-out">0 đ</dd></div>
+      </dl>
+      <ul class="rows" id="today"></ul>
+    </aside>
+  </div>
+</main>
+
+<nav class="tabbar" aria-label="Điều hướng"></nav>
+
+<script src="shared.js"></script>
+<script>
+FG.chrome('record');
+(() => {
+  const { $, fmt, icon, CATS, EXP, INC, ACC } = FG;
+  const form = $('#entry'), amt = $('#amt');
+  const bal = { ...FG.BAL };
+  let tx = FG.sampleTx();
+  let editing = null, lastId = null;
+
+  const curType = () => form.type.value;
+  const digits = () => amt.value.replace(/\D/g, '');
+
+  /* ---------- Danh mục, tài khoản, chọn nhanh ---------- */
+  function renderCats(keep){
+    const list = curType() === 'expense' ? EXP : INC;
+    const sel = list.includes(keep) ? keep : list[0];
+    $('#cats').innerHTML = list.map(k => `<label class="tile"><input type="radio" name="cat" value="${k}"${k === sel ? ' checked' : ''}><span><i style="background:color-mix(in srgb,${CATS[k].c} 16%,transparent);color:${CATS[k].c}">${icon('c-' + k, 17)}</i>${CATS[k].n}</span></label>`).join('');
+  }
+  function renderAccs(keep = 'cash'){
+    $('#accs').innerHTML = Object.entries(ACC).map(([k, n]) => `<label class="tile"><input type="radio" name="acc" value="${k}"${k === keep ? ' checked' : ''}><span><span class="a-name">${icon('a-' + k, 16)}${n}</span><span class="a-bal num">Còn ${fmt(bal[k])} đ</span></span></label>`).join('');
+  }
+  const QUICK = { expense:[20000,50000,100000,200000,500000,1000000], income:[500000,1000000,2000000,5000000,10000000] };
+  function renderQuick(){
+    $('#quick').innerHTML = QUICK[curType()].map(v => `<button type="button" data-v="${v}" class="num">${fmt(v)}</button>`).join('');
+  }
+  function syncType(){
+    const t = curType(), exp = t === 'expense';
+    form.dataset.type = t;
+    $('#sign').textContent = exp ? '−' : '+';
+    $('#amt-label').textContent = exp ? 'Số tiền chi' : 'Số tiền thu';
+    $('#acc-legend').textContent = exp ? 'Trả từ' : 'Nhận vào';
+    $('#save').textContent = editing ? 'Lưu thay đổi' : exp ? 'Lưu khoản chi' : 'Lưu khoản thu';
+  }
+  form.addEventListener('change', e => {
+    if (e.target.name === 'type') { renderCats(); renderQuick(); syncType(); $('#amt-err').textContent = ''; }
+  });
+
+  /* ---------- Số tiền ---------- */
+  const meas = document.createElement('canvas').getContext('2d');
+  function fitAmt(){
+    amt.style.fontSize = '';
+    const cs = getComputedStyle(amt), base = parseFloat(cs.fontSize), row = amt.parentElement;
+    const avail = row.clientWidth - $('#sign').offsetWidth - row.querySelector('.e-cur').offsetWidth - 20;
+    meas.font = `${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+    let w = meas.measureText(amt.value || amt.placeholder).width;
+    if (w > avail) { const size = Math.max(30, base * avail / w); amt.style.fontSize = size + 'px'; w = w * size / base; }
+    amt.style.width = Math.ceil(w + 6) + 'px';
+  }
+  function setAmt(raw){
+    raw = String(raw).replace(/^0+/, '').slice(0, 11);
+    amt.value = raw ? fmt(+raw) : '';
+    amt.setAttribute('value', amt.value);
+    fitAmt();
+    $('#amt-err').textContent = '';
+  }
+  amt.addEventListener('input', () => setAmt(digits()));
+  $('#quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setAmt(b.dataset.v); amt.focus(); } });
+
+  /* ---------- Hôm nay ---------- */
+  function renderToday(){
+    const list = tx.filter(x => x.d === FG.TODAY).sort((a, b) => b.id - a.id);
+    const inn = list.filter(x => x.t === 'income').reduce((s, x) => s + x.amt, 0);
+    const out = list.filter(x => x.t === 'expense').reduce((s, x) => s + x.amt, 0);
+    $('#t-in').textContent = (inn ? '+' : '') + fmt(inn) + ' đ';
+    $('#t-out').textContent = (out ? '−' : '') + fmt(out) + ' đ';
+    $('#today').innerHTML = list.length
+      ? list.map(x => FG.rowHTML(x, { actions: true, isNew: x.id === lastId })).join('')
+      : `<li class="empty"><strong>Hôm nay chưa ghi khoản nào</strong>Khoản bạn lưu ở phiếu bên trái sẽ hiện ở đây.</li>`;
+    if (editing) { const r = $(`#today [data-id="${editing}"]`); r && r.classList.add('is-editing'); }
+    lastId = null;
+  }
+  $('#today').addEventListener('click', e => {
+    const row = e.target.closest('.row'); if (!row) return;
+    const id = +row.dataset.id;
+    if (e.target.closest('[data-edit]')) startEdit(id);
+    if (e.target.closest('[data-del]')) remove(id);
+  });
+
+  /* ---------- Sửa / xóa ---------- */
+  function applyBalance(x, sign){ bal[x.acc] += (x.t === 'income' ? x.amt : -x.amt) * sign; }
+  function startEdit(id){
+    const x = tx.find(t => t.id === id); if (!x) return;
+    editing = id;
+    form.type.value = x.t; renderCats(x.cat); renderQuick(); renderAccs(x.acc);
+    setAmt(x.amt); $('#day').value = x.d; $('#noteIn').value = x.note;
+    $('#page-title').textContent = 'Sửa giao dịch';
+    $('#page-sub').textContent = `${x.note || CATS[x.cat].n}, ${fmt(x.amt)} đ`;
+    $('#del-btn').hidden = $('#cancel-btn').hidden = false;
+    syncType(); renderToday(); amt.focus();
+  }
+  function stopEdit(){
+    editing = null;
+    $('#page-title').textContent = 'Ghi thu chi';
+    $('#page-sub').textContent = 'Nhập một khoản tiền vừa vào hoặc vừa ra.';
+    $('#del-btn').hidden = $('#cancel-btn').hidden = true;
+    setAmt(''); $('#noteIn').value = ''; $('#day').value = FG.TODAY;
+    syncType(); renderAccs(form.acc.value); renderToday();
+  }
+  function remove(id){
+    const x = tx.find(t => t.id === id); if (!x) return;
+    applyBalance(x, -1);
+    tx = tx.filter(t => t.id !== id);
+    if (editing === id) stopEdit(); else { renderAccs(form.acc.value); renderToday(); }
+    FG.toast(`Đã xóa ${x.note || CATS[x.cat].n}, ${fmt(x.amt)} đ`);
+  }
+  $('#cancel-btn').addEventListener('click', stopEdit);
+  $('#del-btn').addEventListener('click', () => editing && remove(editing));
+
+  /* ---------- Lưu ---------- */
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const v = +digits(), t = curType(), acc = form.acc.value;
+    if (!v) { $('#amt-err').textContent = 'Nhập số tiền lớn hơn 0 đ'; amt.focus(); return; }
+    const old = editing ? tx.find(x => x.id === editing) : null;
+    if (old) applyBalance(old, -1);
+    if (t === 'expense' && v > bal[acc]) {
+      if (old) applyBalance(old, 1);
+      $('#amt-err').textContent = `${ACC[acc]} chỉ còn ${fmt(bal[acc])} đ. Chọn tài khoản khác hoặc sửa số tiền.`; amt.focus(); return;
+    }
+    const rec = { id: old ? old.id : Date.now(), d: $('#day').value || FG.TODAY, t, cat: form.cat.value, note: $('#noteIn').value.trim(), acc, amt: v };
+    applyBalance(rec, 1);
+    tx = old ? tx.map(x => x.id === old.id ? rec : x) : tx.concat(rec);
+    lastId = rec.id;
+    const verb = old ? 'Đã lưu thay đổi' : `Đã lưu ${t === 'expense' ? 'khoản chi' : 'khoản thu'}`;
+    FG.toast(`${verb} ${fmt(v)} đ${rec.d === FG.TODAY ? '' : ' vào ngày ' + FG.dayLabel(rec.d).date}`);
+    if (old) stopEdit(); else { setAmt(''); $('#noteIn').value = ''; renderAccs(acc); renderToday(); amt.focus(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+    if (e.key === 'Escape' && editing) stopEdit();
+  });
+
+  /* ---------- Khởi động ---------- */
+  const q = new URLSearchParams(location.search);
+  renderCats(); renderAccs(); renderQuick(); syncType(); renderToday();
+  if (q.get('amt')) setAmt(q.get('amt'));
+  if (q.get('note')) { $('#noteIn').value = q.get('note'); $('#noteIn').setAttribute('value', q.get('note')); }
+  const draw = () => FG.guilloche($('#note-art'), {
+    cx: (w) => w < 520 ? w - 30 : w - 120, cy: (w, h) => w < 520 ? 60 : h * 0.36,
+    scale: innerWidth < 760 ? .55 : .8, waveY: (w, h) => h * 0.5, waves: 12 });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw(); fitAmt(); }, 120); });
+  const boot = () => { draw(); fitAmt(); };
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(boot) : boot();
+  if (matchMedia('(min-width: 761px)').matches && !q.get('amt')) amt.focus();
+})();
+</script>
+</body>
+</html>

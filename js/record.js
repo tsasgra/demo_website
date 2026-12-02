@@ -1,14 +1,18 @@
-// Trang Ghi thu chi (thêm mới hoặc sửa khi có ?id=)
+// Trang Ghi thu chi (thêm mới, hoặc sửa khi có ?id=)
 (function (FG) {
   const user = FG.requireAuth();
   if (!user) return;
   FG.mountShell('record', user);
 
   const $ = (id) => document.getElementById(id);
+  const num = FG.fmt.num;
   const form = $('entryForm');
   const amountInput = $('amount');
   const editId = new URLSearchParams(location.search).get('id');
-  const QUICK = [20000, 50000, 100000, 200000, 500000, 1000000];
+  const QUICK = {
+    expense: [20000, 50000, 100000, 200000, 500000, 1000000],
+    income: [500000, 1000000, 2000000, 5000000, 10000000],
+  };
   const LAST_KEY = 'fg_last_choice';
 
   const state = {
@@ -17,73 +21,109 @@
     account: 'cash',
   };
   try {
-    Object.assign(state, JSON.parse(localStorage.getItem(LAST_KEY)) || {});
+    const l = JSON.parse(localStorage.getItem(LAST_KEY)) || {};
+    if (l.type === 'income' || l.type === 'expense') state.type = l.type;
+    if (l.category) Object.assign(state.category, l.category);
+    if (FG.ACCOUNTS.some((a) => a.id === l.account)) state.account = l.account;
   } catch (e) {}
 
+  let txs = [];
+  let editing = null;
   const digits = (s) => String(s || '').replace(/\D/g, '');
   const amountValue = () => Number(digits(amountInput.value)) || 0;
 
-  // ----- Vẽ các lựa chọn -----
-  $('quick').innerHTML = QUICK.map((v) => `<button type="button" data-v="${v}">${FG.fmt.num(v)}</button>`).join('');
-  $('accRow').innerHTML = FG.ACCOUNTS.map(
-    (a) => `<label class="choice"><input type="radio" name="account" value="${a.id}"><span class="box">${FG.icon(a.icon, 18)}${a.name}</span></label>`
-  ).join('');
+  // ----- Tài khoản (kèm số dư hiện tại) -----
+  function renderAccounts() {
+    const b = FG.calc.balances(user, txs);
+    $('accRow').innerHTML = FG.ACCOUNTS.map(
+      (a) => `<label class="tile"><input type="radio" name="account" value="${a.id}"${a.id === state.account ? ' checked' : ''}>
+        <span><span class="a-name">${FG.icon(a.icon, 16)}${a.name}</span><span class="a-bal num${b[a.id] < 0 ? ' is-negative' : ''}">Còn ${b[a.id] < 0 ? '−' : ''}${num(Math.abs(b[a.id]))} đ</span></span></label>`
+    ).join('');
+  }
 
+  // ----- Danh mục -----
   function renderCategories() {
     const cats = FG.CATEGORIES[state.type];
     if (!cats.some((c) => c.id === state.category[state.type])) state.category[state.type] = cats[0].id;
     $('catGrid').innerHTML = cats
       .map(
-        (c) => `<label class="choice"><input type="radio" name="category" value="${c.id}"${c.id === state.category[state.type] ? ' checked' : ''}>
-          <span class="box"><span class="cat-ic" style="--c:${c.color}">${FG.icon(c.icon, 18)}</span>${c.name}</span></label>`
+        (c) => `<label class="tile"><input type="radio" name="category" value="${c.id}"${c.id === state.category[state.type] ? ' checked' : ''}>
+          <span><i style="background:color-mix(in srgb,${c.color} 16%,transparent);color:${c.color}">${FG.icon(c.icon, 17)}</i>${c.name}</span></label>`
       )
       .join('');
+  }
+
+  function renderQuick() {
+    $('quick').innerHTML = QUICK[state.type].map((v) => `<button type="button" class="num" data-v="${v}">${num(v)}</button>`).join('');
   }
 
   function setType(type) {
     state.type = type;
     form.dataset.type = type;
-    form.querySelectorAll('[role=radio]').forEach((b) => b.setAttribute('aria-checked', b.dataset.type === type));
+    form.querySelectorAll('[role=radio]').forEach((b) => {
+      const on = b.dataset.type === type;
+      b.setAttribute('aria-checked', on);
+      b.tabIndex = on ? 0 : -1;
+    });
     const inc = type === 'income';
     $('amountSign').textContent = inc ? '+' : '−';
     $('amountLabel').textContent = inc ? 'Số tiền thu' : 'Số tiền chi';
     $('accLegend').textContent = inc ? 'Nhận vào' : 'Trả từ';
-    if (!editId) $('saveBtn').textContent = inc ? 'Lưu khoản thu' : 'Lưu khoản chi';
+    $('saveBtn').textContent = editing ? 'Lưu thay đổi' : inc ? 'Lưu khoản thu' : 'Lưu khoản chi';
     renderCategories();
-  }
-
-  function setAccount(id) {
-    state.account = id;
-    const r = form.querySelector(`input[name=account][value="${id}"]`);
-    if (r) r.checked = true;
-  }
-
-  function setAmount(n) {
-    amountInput.value = n ? FG.fmt.num(n) : '';
+    renderQuick();
     showError('');
   }
 
+  // ----- Số tiền: tự thu nhỏ cỡ chữ khi số dài -----
+  const meas = document.createElement('canvas').getContext('2d');
+  function fitAmount() {
+    amountInput.style.fontSize = '';
+    const cs = getComputedStyle(amountInput);
+    const base = parseFloat(cs.fontSize);
+    const row = amountInput.parentElement;
+    const avail = row.clientWidth - $('amountSign').offsetWidth - row.querySelector('.e-cur').offsetWidth - 20;
+    meas.font = `${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+    let w = meas.measureText(amountInput.value || amountInput.placeholder).width;
+    if (avail > 0 && w > avail) {
+      const size = Math.max(30, (base * avail) / w);
+      amountInput.style.fontSize = size + 'px';
+      w = (w * size) / base;
+    }
+    amountInput.style.width = Math.ceil(w + 6) + 'px';
+  }
+  function setAmount(n) {
+    amountInput.value = n ? num(n) : '';
+    fitAmount();
+    showError('');
+  }
   function showError(msg) {
     $('amountErr').textContent = msg;
-    $('amountErr').hidden = !msg;
     if (msg) amountInput.setAttribute('aria-invalid', 'true');
     else amountInput.removeAttribute('aria-invalid');
   }
 
+  // ----- Ngày -----
+  function renderDateLabel() {
+    const d = $('date').value || FG.date.today();
+    const dt = FG.date.parse(d);
+    const dd = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + '/' + dt.getFullYear();
+    const lab = FG.date.label(d);
+    $('eDate').textContent = (lab.includes(',') ? lab.split(',')[0] : lab) + ', ' + dd;
+  }
+
   // ----- Sự kiện -----
   form.querySelectorAll('[role=radio]').forEach((b) => b.addEventListener('click', () => setType(b.dataset.type)));
-  // Phím mũi tên trong nhóm Khoản chi / Khoản thu
   form.querySelector('[role=radiogroup]').addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
     const next = state.type === 'expense' ? 'income' : 'expense';
     setType(next);
     form.querySelector(`[role=radio][data-type=${next}]`).focus();
   });
-
   amountInput.addEventListener('input', () => {
     const d = digits(amountInput.value).replace(/^0+/, '').slice(0, 12);
-    amountInput.value = d ? FG.fmt.num(Number(d)) : '';
-    showError('');
+    setAmount(Number(d));
   });
   $('quick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -93,18 +133,20 @@
   });
   $('catGrid').addEventListener('change', (e) => (state.category[state.type] = e.target.value));
   $('accRow').addEventListener('change', (e) => (state.account = e.target.value));
-  form.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+  $('date').addEventListener('change', renderDateLabel);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !document.querySelector('dialog[open]')) {
       e.preventDefault();
       form.requestSubmit();
     }
+    if (e.key === 'Escape' && editing && !document.querySelector('dialog[open]')) location.href = $('cancelBtn').href;
   });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const amount = amountValue();
     if (!amount) {
-      showError('Nhập số tiền lớn hơn 0.');
+      showError('Nhập số tiền lớn hơn 0 đ.');
       amountInput.focus();
       return;
     }
@@ -115,13 +157,13 @@
       category: state.category[state.type],
       account: state.account,
       date,
-      note: $('note').value,
+      note: $('note').value.trim(),
     };
     const btn = $('saveBtn');
     btn.disabled = true;
     try {
-      if (editId) {
-        await FG.tx.update(editId, data);
+      if (editing) {
+        await FG.tx.update(editing.id, data);
         sessionStorage.setItem('fg_flash', 'Đã lưu thay đổi');
         location.href = 'transactions.html?month=' + date.slice(0, 7);
         return;
@@ -132,80 +174,112 @@
       setAmount(0);
       $('note').value = '';
       amountInput.focus();
-      FG.toast(`Đã lưu ${state.type === 'income' ? 'khoản thu' : 'khoản chi'} ${FG.fmt.money(amount)}`, {
+      const kind = state.type === 'income' ? 'khoản thu' : 'khoản chi';
+      FG.toast(`Đã lưu ${kind} ${num(amount)} đ${date === FG.date.today() ? '' : ' vào ngày ' + FG.date.short(date)}`, {
         label: 'Hoàn tác',
         fn: async () => {
           await FG.tx.remove(t.id);
-          renderToday();
+          await refresh();
           FG.toast('Đã bỏ giao dịch vừa ghi');
         },
       });
-      renderToday(t.id);
+      await refresh(t.id);
     } catch (err) {
-      FG.toast(err.message);
+      showError(err.message);
     } finally {
       btn.disabled = false;
     }
   });
 
-  // ----- Danh sách hôm nay -----
-  async function renderToday(flashId) {
+  // ----- Đã ghi hôm nay -----
+  function renderToday(flashId) {
     const today = FG.date.today();
-    const list = (await FG.tx.list()).filter((t) => t.date === today);
+    const list = txs.filter((t) => t.date === today);
     const tot = FG.calc.totals(list);
-    $('todayIn').textContent = '+' + FG.fmt.money(tot.income);
-    $('todayOut').textContent = '−' + FG.fmt.money(tot.expense);
+    $('todayIn').textContent = (tot.income ? '+' : '') + num(tot.income) + ' đ';
+    $('todayOut').textContent = (tot.expense ? '−' : '') + num(tot.expense) + ' đ';
     $('todayList').innerHTML = list.length
-      ? list.map((t) => FG.txRow(t, { actions: true })).join('')
-      : '<li class="empty">Hôm nay chưa ghi khoản nào. Khoản bạn lưu sẽ hiện ở đây.</li>';
-    if (flashId) {
-      const li = $('todayList').querySelector(`[data-id="${flashId}"]`);
-      if (li) li.classList.add('flash');
-    }
+      ? list.map((t) => FG.txRow(t, { actions: true, isNew: t.id === flashId, editing: editing && t.id === editing.id })).join('')
+      : '<li class="empty"><strong>Hôm nay chưa ghi khoản nào</strong>Khoản bạn lưu ở phiếu bên cạnh sẽ hiện ở đây.</li>';
   }
   $('todayList').addEventListener('click', (e) => {
     const del = e.target.closest('[data-del]');
-    if (del) FG.deleteTx(del.dataset.del, () => renderToday());
+    if (!del) return;
+    const id = del.dataset.del;
+    FG.deleteTx(id, () => {
+      if (editing && editing.id === id) {
+        sessionStorage.setItem('fg_flash', 'Đã xóa giao dịch');
+        location.href = 'record.html';
+        return;
+      }
+      refresh();
+    });
   });
+
+  async function refresh(flashId) {
+    txs = await FG.tx.list();
+    renderAccounts();
+    renderToday(flashId);
+  }
 
   // ----- Khởi tạo -----
   async function init() {
     $('date').value = FG.date.today();
     $('date').max = FG.date.addDays(FG.date.today(), 365);
+    txs = await FG.tx.list();
 
     if (editId) {
-      const t = await FG.tx.get(editId);
+      const t = txs.find((x) => String(x.id) === editId);
       if (!t) {
-        FG.toast('Không tìm thấy giao dịch này. Có thể nó đã bị xóa.');
         history.replaceState(null, '', 'record.html');
-        location.reload();
-        return;
+        FG.toast('Không tìm thấy giao dịch này. Có thể nó đã bị xóa.');
+      } else {
+        editing = t;
+        document.title = 'Sửa giao dịch · FinGuard';
+        $('pageTitle').textContent = 'Sửa giao dịch';
+        $('pageSub').textContent = `${t.note || FG.cat(t.category).name}, ${num(t.amount)} đ, ngày ${FG.date.short(t.date)}. Số dư sẽ được tính lại khi bạn lưu.`;
+        $('deleteBtn').hidden = false;
+        $('cancelBtn').hidden = false;
+        $('cancelBtn').href = 'transactions.html?month=' + t.date.slice(0, 7);
+        state.category[t.type] = t.category;
+        state.account = t.account;
+        state.type = t.type;
+        $('date').value = t.date;
+        $('note').value = t.note || '';
+        $('deleteBtn').addEventListener('click', () =>
+          FG.deleteTx(t.id, () => {
+            sessionStorage.setItem('fg_flash', 'Đã xóa giao dịch');
+            location.href = 'transactions.html?month=' + t.date.slice(0, 7);
+          })
+        );
       }
-      document.title = 'Sửa giao dịch · FinGuard';
-      $('pageTitle').textContent = 'Sửa giao dịch';
-      $('pageSub').textContent = 'Thay đổi sẽ được tính lại vào số dư và thống kê.';
-      $('saveBtn').textContent = 'Lưu thay đổi';
-      $('deleteBtn').hidden = false;
-      $('cancelBtn').hidden = false;
-      $('cancelBtn').href = 'transactions.html?month=' + t.date.slice(0, 7);
-      state.category[t.type] = t.category;
-      setType(t.type);
-      setAccount(t.account);
-      setAmount(t.amount);
-      $('date').value = t.date;
-      $('note').value = t.note || '';
-      $('deleteBtn').addEventListener('click', () =>
-        FG.deleteTx(editId, () => {
-          sessionStorage.setItem('fg_flash', 'Đã xóa giao dịch');
-          location.href = 'transactions.html?month=' + t.date.slice(0, 7);
-        })
-      );
-    } else {
-      setType(state.type);
-      setAccount(state.account);
     }
+    setType(state.type);
+    renderAccounts();
     renderToday();
-    amountInput.focus();
+    renderDateLabel();
+    if (editing) setAmount(editing.amount);
+    else setAmount(0);
+
+    const flash = sessionStorage.getItem('fg_flash');
+    if (flash) {
+      sessionStorage.removeItem('fg_flash');
+      FG.toast(flash);
+    }
+    if (matchMedia('(min-width: 761px)').matches || editing) amountInput.focus();
   }
+
+  FG.onLayout(() => {
+    const svg = $('noteArt');
+    const small = svg.clientWidth < 520;
+    FG.guilloche(svg, {
+      cx: (w) => (small ? w - 30 : w - 120),
+      cy: (w, h) => (small ? 60 : h * 0.36),
+      scale: innerWidth < 760 ? 0.55 : 0.8,
+      waveY: (w, h) => h * 0.5,
+      waves: 12,
+    });
+    fitAmount();
+  });
   init();
 })(window.FG);

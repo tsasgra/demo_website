@@ -1,4 +1,4 @@
-// Tiện ích dùng chung: icon, danh mục, định dạng tiền/ngày, khung điều hướng, toast, hộp xác nhận.
+// Tiện ích dùng chung: icon, danh mục, định dạng tiền/ngày, dòng sổ, hoa văn tờ tiền, khung điều hướng, toast, hộp xác nhận.
 window.FG = window.FG || {};
 (function (FG) {
   // ---------- Icon (nét 24px) ----------
@@ -16,6 +16,9 @@ window.FG = window.FG || {};
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     shield: '<path d="M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/>',
+    backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
     // danh mục
     food: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17.5 21V3c-2.2 1-3.5 3.6-3.5 7.5V13h3.5"/>',
     transport: '<rect x="4" y="3.5" width="16" height="13" rx="2.5"/><path d="M4 10.5h16M8 16.5V20M16 16.5V20M8 13.5h.01M16 13.5h.01"/>',
@@ -42,27 +45,27 @@ window.FG = window.FG || {};
   // ---------- Danh mục & tài khoản ----------
   FG.CATEGORIES = {
     expense: [
-      { id: 'food', name: 'Ăn uống', icon: 'food', color: '#C9721F' },
-      { id: 'transport', name: 'Di chuyển', icon: 'transport', color: '#2F6FA8' },
-      { id: 'shopping', name: 'Mua sắm', icon: 'shopping', color: '#A83F8C' },
-      { id: 'bills', name: 'Hóa đơn', icon: 'bills', color: '#A88412' },
-      { id: 'housing', name: 'Nhà ở', icon: 'housing', color: '#5B4FB0' },
-      { id: 'entertainment', name: 'Giải trí', icon: 'entertainment', color: '#1F8A7E' },
-      { id: 'health', name: 'Sức khỏe', icon: 'health', color: '#C23F57' },
-      { id: 'education', name: 'Học tập', icon: 'education', color: '#4E6A1E' },
-      { id: 'other-expense', name: 'Khác', icon: 'other', color: '#6E7466' },
+      { id: 'food', name: 'Ăn uống', icon: 'food', color: '#F08A97' },
+      { id: 'transport', name: 'Di chuyển', icon: 'transport', color: '#8FB3D9' },
+      { id: 'shopping', name: 'Mua sắm', icon: 'shopping', color: '#C9A7E8' },
+      { id: 'bills', name: 'Hóa đơn', icon: 'bills', color: '#D9C7A8' },
+      { id: 'housing', name: 'Nhà ở', icon: 'housing', color: '#E9E2D6' },
+      { id: 'entertainment', name: 'Giải trí', icon: 'entertainment', color: '#9FD3D0' },
+      { id: 'health', name: 'Sức khỏe', icon: 'health', color: '#E8B4A0' },
+      { id: 'education', name: 'Học tập', icon: 'education', color: '#B8CF8E' },
+      { id: 'other-expense', name: 'Khác', icon: 'other', color: '#9A9FA8' },
     ],
     income: [
-      { id: 'salary', name: 'Lương', icon: 'salary', color: '#4F6A0C' },
-      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#A88412' },
-      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#1F8A7E' },
-      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#A83F8C' },
-      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#2F6FA8' },
-      { id: 'other-income', name: 'Khác', icon: 'other', color: '#6E7466' },
+      { id: 'salary', name: 'Lương', icon: 'salary', color: '#7FC8A9' },
+      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#7FC8A9' },
+      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#7FC8A9' },
+      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#7FC8A9' },
+      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#7FC8A9' },
+      { id: 'other-income', name: 'Khác', icon: 'other', color: '#7FC8A9' },
     ],
   };
   const ALL_CATS = [...FG.CATEGORIES.expense, ...FG.CATEGORIES.income];
-  FG.cat = (id) => ALL_CATS.find((c) => c.id === id) || { id, name: 'Khác', icon: 'other', color: '#6E7466' };
+  FG.cat = (id) => ALL_CATS.find((c) => c.id === id) || { id, name: 'Khác', icon: 'other', color: '#9A9FA8' };
 
   FG.ACCOUNTS = [
     { id: 'cash', name: 'Tiền mặt', icon: 'cash' },
@@ -135,32 +138,85 @@ window.FG = window.FG || {};
     },
   };
 
-  // ---------- Hàng giao dịch dùng chung ----------
+  // ---------- Dòng sổ dùng chung ----------
+  // opts: actions (nút sửa/xóa), link (bấm cả dòng để sửa), date (thêm ngày vào dòng phụ),
+  //       isNew (nháy sáng), editing (đang sửa), mark (hàm tô từ khóa, trả về HTML đã escape)
   FG.txRow = (t, opts) => {
     opts = opts || {};
     const c = FG.cat(t.category);
-    const sub = opts.sub === 'date' ? FG.date.label(t.date) : FG.account(t.account).name;
+    const inc = t.type === 'income';
+    const mk = opts.mark || FG.esc;
+    const name = t.note || c.name;
+    const meta = [mk(c.name), FG.esc(FG.account(t.account).name)];
+    if (opts.date) meta.push(FG.esc(FG.date.label(t.date)));
+    const cls = ['row', opts.actions && 'has-actions', opts.link && 'is-link', opts.isNew && 'is-new', opts.editing && 'is-editing']
+      .filter(Boolean)
+      .join(' ');
     const actions = opts.actions
-      ? `<span class="tx-actions">
-           <a class="icon-btn" href="record.html?id=${t.id}" aria-label="Sửa giao dịch">${FG.icon('edit', 18)}</a>
-           <button class="icon-btn danger" data-del="${t.id}" aria-label="Xóa giao dịch">${FG.icon('trash', 18)}</button>
+      ? `<span class="row-act">
+           <a class="icon-btn" href="record.html?id=${encodeURIComponent(t.id)}" aria-label="Sửa ${FG.esc(name)}">${FG.icon('edit', 16)}</a>
+           <button class="icon-btn danger" type="button" data-del="${FG.esc(t.id)}" aria-label="Xóa ${FG.esc(name)}">${FG.icon('trash', 16)}</button>
          </span>`
       : '';
-    return `<li class="tx" data-id="${t.id}">
-      <span class="cat-ic" style="--c:${c.color}">${FG.icon(c.icon, 18)}</span>
-      <span class="tx-main">
-        <span class="tx-title">${FG.esc(c.name)}</span>
-        ${t.note ? `<span class="tx-note">${FG.esc(t.note)}</span>` : ''}
-      </span>
-      <span class="tx-amt">
-        <span class="amt ${t.type === 'income' ? 'pos' : 'neg'}">${FG.fmt.signed(t.amount, t.type)}</span>
-        <span class="tx-sub">${sub}</span>
-      </span>
+    return `<li class="${cls}" data-id="${FG.esc(t.id)}">
+      <span class="cat-dot" style="color:${c.color}">${FG.icon(c.icon, 18)}</span>
+      <div class="row-main"><div class="row-line"><span class="row-name">${mk(name)}</span><span class="leader" aria-hidden="true"></span></div>
+        <div class="row-meta">${meta.join(', ')}</div></div>
+      <span class="row-amt num${inc ? ' is-income' : ''}">${inc ? '+' : '−'}${FG.fmt.num(Math.abs(t.amount))}</span>
       ${actions}
     </li>`;
   };
 
-  // ---------- Khung trang: thanh bên + thanh tab di động ----------
+  // ---------- Hoa văn tờ tiền: hoa thị guilloche + sóng ----------
+  FG.guilloche = (svg, o) => {
+    o = o || {};
+    const w = svg.clientWidth;
+    const h = svg.clientHeight;
+    if (!w || !h) return;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const cx = o.cx ? o.cx(w, h) : w - 210;
+    const cy = o.cy ? o.cy(w, h) : h * 0.42;
+    const s = o.scale || 1;
+    const ring = (R, A, n, copies, op) => {
+      let out = '';
+      for (let k = 0; k < copies; k++) {
+        const rot = ((k / copies) * Math.PI * 2) / n;
+        let d = '';
+        for (let i = 0; i <= 240; i++) {
+          const a = (i / 240) * Math.PI * 2;
+          const r = R + A * Math.sin(n * a + rot * n) * Math.cos(a * 2 + k * 0.08);
+          d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
+        }
+        out += `<path d="${d}Z" style="opacity:${op};stroke-width:.7"/>`;
+      }
+      return out;
+    };
+    let waves = '';
+    const y0 = o.waveY ? o.waveY(w, h) : h * 0.62;
+    const lines = o.waves == null ? 16 : o.waves;
+    for (let i = 0; i < lines; i++) {
+      let d = '';
+      for (let x = 0; x <= w; x += 8) {
+        const y = y0 + i * 3.2 + 14 * Math.sin(x / 90 + i * 0.22) + 6 * Math.sin(x / 31 - i * 0.4);
+        d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1);
+      }
+      waves += `<path d="${d}" style="opacity:${0.05 + (i % 4 === 0 ? 0.06 : 0)};stroke-width:.8"/>`;
+    }
+    svg.innerHTML = `${waves}${ring(150 * s, 22 * s, 9, 28, 0.16)}${ring(96 * s, 14 * s, 7, 22, 0.22)}${ring(44 * s, 8 * s, 5, 14, 0.3)}`;
+  };
+  // Chạy fn khi phông chữ tải xong và mỗi lần đổi cỡ cửa sổ (vẽ lại hoa văn, biểu đồ)
+  FG.onLayout = (fn) => {
+    let t;
+    addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(fn, 120);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fn);
+    else fn();
+  };
+  FG.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Khung trang: thanh trên + thanh tab di động ----------
   FG.requireAuth = () => {
     const u = FG.auth.currentUser();
     if (!u) location.replace('auth.html');
@@ -169,44 +225,77 @@ window.FG = window.FG || {};
 
   const initials = (name) => {
     const parts = name.trim().split(/\s+/);
-    return ((parts.length > 1 ? parts[parts.length - 1][0] : '') + parts[0][0]).toUpperCase();
+    return ((parts.length > 1 ? parts[parts.length - 2][0] : '') + parts[parts.length - 1][0]).toUpperCase();
   };
   FG.firstName = (name) => name.trim().split(/\s+/).pop();
 
-  FG.mountShell = (active, user) => {
+  // opts.quickAdd: nút "Ghi khoản mới" mở ngăn nhập nhanh của trang (data-open-add) thay vì chuyển trang
+  FG.mountShell = (active, user, opts) => {
+    opts = opts || {};
     const nav = [
-      { id: 'dashboard', href: 'index.html', label: 'Tổng quan', icon: 'home' },
-      { id: 'record', href: 'record.html', label: 'Ghi thu chi', icon: 'plus' },
-      { id: 'transactions', href: 'transactions.html', label: 'Sổ giao dịch', icon: 'list' },
+      { id: 'dashboard', href: 'index.html', label: 'Tổng quan' },
+      { id: 'record', href: 'record.html', label: 'Ghi thu chi' },
+      { id: 'transactions', href: 'transactions.html', label: 'Sổ giao dịch' },
     ];
     const cur = (id) => (id === active ? ' aria-current="page"' : '');
-    const side = document.getElementById('sidebar');
-    side.innerHTML = `
-      <a class="brand" href="index.html"><span class="brand-mark">${FG.icon('shield', 18)}</span>FinGuard</a>
-      <nav class="side-nav" aria-label="Điều hướng chính">
-        ${nav.map((n) => `<a href="${n.href}"${cur(n.id)}>${FG.icon(n.icon)}<span>${n.label}</span></a>`).join('')}
-      </nav>
-      <div class="side-foot">
-        <span class="avatar">${FG.esc(initials(user.name))}</span>
-        <span class="me"><b>${FG.esc(user.name)}</b><small>${FG.esc(user.email)}</small></span>
-        <button class="icon-btn on-dark" id="logoutBtn" aria-label="Đăng xuất" title="Đăng xuất">${FG.icon('logout', 18)}</button>
-      </div>`;
-    side.querySelector('#logoutBtn').addEventListener('click', FG.auth.logout);
+    let addBtn = '';
+    if (active !== 'record')
+      addBtn = opts.quickAdd
+        ? `<button class="btn btn-primary" type="button" data-open-add>${FG.icon('plus', 18)}Ghi khoản mới <span class="kbd" aria-hidden="true">N</span></button>`
+        : `<a class="btn btn-primary" href="record.html">${FG.icon('plus', 18)}Ghi khoản mới <span class="kbd" aria-hidden="true">N</span></a>`;
+    const top = document.getElementById('topbar');
+    top.innerHTML = `<div class="topbar-in">
+      <a class="brand" href="index.html" aria-label="FinGuard, trang tổng quan"><span class="brand-mark">${FG.icon('shield', 17)}</span>FinGuard</a>
+      <nav class="nav" aria-label="Điều hướng chính">${nav.map((n) => `<a href="${n.href}"${cur(n.id)}>${n.label}</a>`).join('')}</nav>
+      <div class="topbar-end">
+        ${addBtn}
+        <div class="me">
+          <button class="avatar" type="button" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-controls="meMenu" aria-label="Tài khoản ${FG.esc(user.name)}">${FG.esc(initials(user.name))}</button>
+          <div class="me-menu" id="meMenu" hidden>
+            <div class="me-who"><b>${FG.esc(user.name)}</b><span>${FG.esc(user.email)}</span></div>
+            <button type="button" id="logoutBtn">${FG.icon('logout', 18)}Đăng xuất</button>
+          </div>
+        </div>
+      </div></div>`;
+    const meBtn = top.querySelector('#meBtn');
+    const menu = top.querySelector('#meMenu');
+    const setMenu = (open) => {
+      menu.hidden = !open;
+      meBtn.setAttribute('aria-expanded', open);
+      if (open) menu.querySelector('button').focus();
+    };
+    meBtn.addEventListener('click', () => setMenu(menu.hidden));
+    document.addEventListener('click', (e) => {
+      if (!menu.hidden && !e.target.closest('.me')) setMenu(false);
+    });
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        setMenu(false);
+        meBtn.focus();
+      }
+    });
+    top.querySelector('#logoutBtn').addEventListener('click', FG.auth.logout);
 
     const tab = document.getElementById('tabbar');
+    const tabAdd = opts.quickAdd
+      ? `<button class="tab-add" type="button" data-open-add aria-label="Ghi khoản mới">${FG.icon('plus', 26)}</button>`
+      : `<a class="tab-add" href="record.html" aria-label="Ghi thu chi"${cur('record')}>${FG.icon('plus', 26)}</a>`;
     tab.innerHTML = `
-      <a href="index.html"${cur('dashboard')}>${FG.icon('home')}<span>Tổng quan</span></a>
-      <a href="record.html" class="tab-add"${cur('record')} aria-label="Ghi thu chi">${FG.icon('plus', 26)}</a>
-      <a href="transactions.html"${cur('transactions')}>${FG.icon('list')}<span>Sổ giao dịch</span></a>`;
+      <a href="index.html"${cur('dashboard')}>${FG.icon('home', 22)}Tổng quan</a>
+      ${tabAdd}
+      <a href="transactions.html"${cur('transactions')}>${FG.icon('list', 22)}Sổ giao dịch</a>`;
 
-    // Phím tắt N: mở trang ghi khoản mới
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'n' && e.key !== 'N') return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = document.activeElement;
-      if (el && (el.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(el.tagName))) return;
-      if (active !== 'record') location.href = 'record.html';
-    });
+    // Phím tắt N: ghi khoản mới (trang có ngăn nhập nhanh tự xử lý phím này)
+    if (!opts.quickAdd && active !== 'record')
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'n' && e.key !== 'N') return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const el = document.activeElement;
+        if (el && (el.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(el.tagName))) return;
+        if (document.querySelector('dialog[open]')) return;
+        e.preventDefault();
+        location.href = 'record.html';
+      });
   };
 
   // ---------- Toast ----------
@@ -221,7 +310,7 @@ window.FG = window.FG || {};
       el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.innerHTML = `<span>${FG.esc(msg)}</span>` + (action ? `<button type="button">${FG.esc(action.label)}</button>` : '');
+    el.innerHTML = FG.icon('check', 18) + `<span>${FG.esc(msg)}</span>` + (action ? `<button type="button">${FG.esc(action.label)}</button>` : '');
     if (action) {
       el.querySelector('button').onclick = () => {
         el.classList.remove('show');
@@ -243,7 +332,7 @@ window.FG = window.FG || {};
         <p>${body}</p>
         <div class="modal-actions">
           <button value="cancel" class="btn btn-ghost">Hủy</button>
-          <button value="ok" class="btn ${danger ? 'btn-danger' : 'btn-primary'}">${FG.esc(ok || 'Đồng ý')}</button>
+          <button value="ok" class="btn ${danger ? 'btn-danger solid' : 'btn-primary'}">${FG.esc(ok || 'Đồng ý')}</button>
         </div>
       </form>`;
       document.body.appendChild(d);
@@ -261,7 +350,7 @@ window.FG = window.FG || {};
     if (!t) return;
     const yes = await FG.confirm({
       title: 'Xóa giao dịch này?',
-      body: `${FG.esc(FG.cat(t.category).name)}, <b>${FG.fmt.signed(t.amount, t.type)}</b>, ngày ${FG.date.short(t.date)}. Số dư sẽ được tính lại.`,
+      body: `${FG.esc(t.note || FG.cat(t.category).name)}, <b>${FG.fmt.signed(t.amount, t.type)}</b>, ngày ${FG.date.short(t.date)}. Số dư sẽ được tính lại.`,
       ok: 'Xóa giao dịch',
       danger: true,
     });
