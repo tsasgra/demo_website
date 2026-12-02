@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghi thu chi · FinGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="record">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1 id="pageTitle">Ghi thu chi</h1>
+          <p class="sub" id="pageSub">Nhập một khoản tiền vừa vào hoặc vừa ra.</p>
+        </div>
+      </header>
+
+      <div class="record-grid">
+        <form class="panel entry" id="entryForm" data-type="expense" novalidate>
+          <div class="entry-top">
+            <div class="seg" role="radiogroup" aria-label="Loại giao dịch">
+              <button type="button" role="radio" data-type="expense" aria-checked="true">Khoản chi</button>
+              <button type="button" role="radio" data-type="income" aria-checked="false">Khoản thu</button>
+            </div>
+            <label class="amount-wrap" for="amount">
+              <span class="amount-label" id="amountLabel">Số tiền chi</span>
+              <span class="amount-row">
+                <span class="amount-sign" id="amountSign" aria-hidden="true">−</span>
+                <input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="amountErr">
+                <span class="amount-unit" aria-hidden="true">đ</span>
+              </span>
+            </label>
+            <div class="quick" id="quick" aria-label="Chọn nhanh số tiền"></div>
+            <p class="field-error" id="amountErr" role="alert" hidden></p>
+          </div>
+
+          <div class="entry-body">
+            <fieldset class="field">
+              <legend>Danh mục</legend>
+              <div class="cat-grid" id="catGrid"></div>
+            </fieldset>
+
+            <fieldset class="field">
+              <legend id="accLegend">Trả từ</legend>
+              <div class="acc-row" id="accRow"></div>
+            </fieldset>
+
+            <div class="field-row">
+              <label class="field"><span>Ngày</span><input type="date" id="date" required></label>
+              <label class="field"><span>Ghi chú</span><input id="note" maxlength="80" autocomplete="off" placeholder="Ví dụ: Cơm trưa với nhóm"></label>
+            </div>
+
+            <div class="entry-actions">
+              <button type="button" class="btn btn-text-danger" id="deleteBtn" hidden>Xóa giao dịch</button>
+              <a class="btn btn-ghost" id="cancelBtn" href="transactions.html" hidden>Hủy</a>
+              <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> để lưu</span>
+              <button type="submit" class="btn btn-lg btn-save" id="saveBtn">Lưu khoản chi</button>
+            </div>
+          </div>
+        </form>
+
+        <aside class="panel today" aria-labelledby="todayTitle">
+          <div class="panel-head">
+            <h2 id="todayTitle">Đã ghi hôm nay</h2>
+            <a class="link" href="transactions.html">Xem tất cả</a>
+          </div>
+          <div class="today-sum">
+            <span>Thu<b id="todayIn">0 đ</b></span>
+            <span>Chi<b id="todayOut">0 đ</b></span>
+          </div>
+          <ul class="tx-list" id="todayList"></ul>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Điều hướng"></nav>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/record.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · FinGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body data-page="auth">
+  <div class="auth">
+    <section class="auth-side" aria-hidden="true">
+      <div class="brand"><span class="brand-mark"></span>FinGuard</div>
+      <div class="auth-pitch">
+        <h1>Biết rõ tiền của mình đi đâu.</h1>
+        <p>Ghi mỗi khoản thu, khoản chi trong vài giây. Cuối tháng nhìn lại là thấy ngay.</p>
+      </div>
+      <ol class="mini-ledger">
+        <li><span class="who">Lương tháng 11</span><span class="amt pos">+18.000.000 đ</span></li>
+        <li><span class="who">Tiền nhà</span><span class="amt">−4.500.000 đ</span></li>
+        <li><span class="who">Cơm trưa</span><span class="amt">−45.000 đ</span></li>
+        <li class="total"><span class="who">Còn lại</span><span class="amt">13.455.000 đ</span></li>
+      </ol>
+    </section>
+
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="seg auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+          <button type="button" role="tab" id="tab-login" aria-controls="loginForm" aria-selected="true" aria-pressed="true">Đăng nhập</button>
+          <button type="button" role="tab" id="tab-register" aria-controls="registerForm" aria-selected="false" aria-pressed="false">Tạo tài khoản</button>
+        </div>
+
+        <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+          <h2>Chào mừng trở lại</h2>
+          <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required placeholder="ban@email.com"></label>
+          <label class="field"><span>Mật khẩu</span><input type="password" name="password" autocomplete="current-password" required></label>
+          <p class="field-error" role="alert" hidden></p>
+          <button class="btn btn-primary btn-lg" type="submit">Đăng nhập</button>
+        </form>
+
+        <form id="registerForm" class="auth-form" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
+          <h2>Tạo tài khoản mới</h2>
+          <label class="field"><span>Họ và tên</span><input name="name" autocomplete="name" required placeholder="Nguyễn Văn An"></label>
+          <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required placeholder="ban@email.com"></label>
+          <label class="field"><span>Mật khẩu</span><input type="password" name="password" autocomplete="new-password" minlength="6" required placeholder="Ít nhất 6 ký tự"></label>
+          <details class="opening">
+            <summary>Nhập số tiền bạn đang có <span>(có thể bỏ qua)</span></summary>
+            <p>Để số dư trên FinGuard khớp với thực tế ngay từ đầu.</p>
+            <div class="opening-grid">
+              <label class="field"><span>Tiền mặt</span><input name="cash" inputmode="numeric" class="money" placeholder="0"></label>
+              <label class="field"><span>Ngân hàng</span><input name="bank" inputmode="numeric" class="money" placeholder="0"></label>
+              <label class="field"><span>Ví điện tử</span><input name="ewallet" inputmode="numeric" class="money" placeholder="0"></label>
+            </div>
+          </details>
+          <p class="field-error" role="alert" hidden></p>
+          <button class="btn btn-primary btn-lg" type="submit">Tạo tài khoản</button>
+        </form>
+
+        <div class="or"><span>hoặc</span></div>
+        <button class="btn btn-lime btn-lg demo-btn" id="demoBtn" type="button">Dùng thử với tài khoản demo</button>
+        <p class="demo-note">Có sẵn dữ liệu thu chi 3 tháng gần nhất để bạn xem thử.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

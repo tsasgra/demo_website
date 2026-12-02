@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tổng quan · FinGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="dashboard">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1 id="greeting">Xin chào</h1>
+          <p class="sub" id="today"></p>
+        </div>
+        <div class="head-actions">
+          <a class="btn btn-primary btn-new" href="record.html" id="newBtn"></a>
+        </div>
+      </header>
+
+      <div class="dash">
+        <section class="panel balance" aria-labelledby="balLbl">
+          <p class="lbl" id="balLbl">Số dư hiện có</p>
+          <p class="big" id="balTotal">0 <small>đ</small></p>
+          <div class="accts" id="accts"></div>
+        </section>
+
+        <section class="panel month" aria-labelledby="monthTitle">
+          <div class="panel-head">
+            <h2 id="monthTitle">Trong tháng</h2>
+            <div class="month-nav">
+              <button class="icon-btn" id="prevMonth" aria-label="Tháng trước"></button>
+              <span class="label" id="monthLabel" aria-live="polite"></span>
+              <button class="icon-btn" id="nextMonth" aria-label="Tháng sau"></button>
+            </div>
+          </div>
+          <div class="month-stats">
+            <div class="stat"><span class="lbl"><i class="dot in"></i>Đã thu</span><span class="val" id="mIncome">0 đ</span><span class="cmp" id="mIncomeCmp"></span></div>
+            <div class="stat"><span class="lbl"><i class="dot out"></i>Đã chi</span><span class="val" id="mExpense">0 đ</span><span class="cmp" id="mExpenseCmp"></span></div>
+            <div class="stat"><span class="lbl">Còn lại</span><span class="val" id="mNet">0 đ</span><span class="cmp" id="mCount"></span></div>
+          </div>
+          <div class="spend-meter" id="meter">
+            <div class="track"><div class="fill" id="meterFill" style="width:0"></div></div>
+            <p id="meterText"></p>
+          </div>
+        </section>
+
+        <section class="panel flow" aria-labelledby="flowTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="flowTitle">30 ngày gần nhất</h2>
+              <p class="note" id="flowNote"></p>
+            </div>
+            <div class="seg" role="group" aria-label="Kiểu biểu đồ">
+              <button type="button" data-mode="balance" aria-pressed="true">Số dư</button>
+              <button type="button" data-mode="expense" aria-pressed="false">Chi mỗi ngày</button>
+            </div>
+          </div>
+          <div class="chart" id="chart"></div>
+        </section>
+
+        <section class="panel cats" aria-labelledby="catsTitle">
+          <div class="panel-head">
+            <h2 id="catsTitle">Chi vào đâu</h2>
+            <span class="note" id="catsMonth"></span>
+          </div>
+          <ul class="cat-bars" id="catBars"></ul>
+        </section>
+
+        <section class="panel recent" aria-labelledby="recentTitle">
+          <div class="panel-head">
+            <h2 id="recentTitle">Giao dịch gần đây</h2>
+            <a class="link" href="transactions.html">Mở sổ giao dịch</a>
+          </div>
+          <ul class="tx-list" id="recentList"></ul>
+        </section>
+      </div>
+    </main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Điều hướng"></nav>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
