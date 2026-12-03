@@ -79,7 +79,7 @@ kbd{font-family:var(--body);font-size:11.5px;font-weight:600;padding:1px 6px;bor
 .link:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- Bố cục trang ---------- */
-main{max-width:1240px;margin:0 auto;padding:28px 28px 96px}
+main{max-width:1240px;margin:0 auto;padding:28px 28px 64px}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
 .page-head h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em}
 .page-head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
@@ -167,6 +167,17 @@ dialog.modal p b{color:var(--text);font-weight:600}
 /* ---------- Trống ---------- */
 .empty{color:var(--muted);font-size:14px}
 .empty strong{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+
+/* ---------- Chân trang ---------- */
+.site-foot{border-top:1px solid var(--line)}
+.foot-in{max-width:1240px;margin:0 auto;padding:36px 28px 28px;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
+.foot-brand p{margin:10px 0 0;color:var(--muted);font-size:14px;max-width:340px}
+.foot-h{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 8px}
+.foot-col a{display:block;color:var(--muted);text-decoration:none;font-size:14px;padding:5px 0}
+.foot-col a:hover,.foot-col a[aria-current]{color:var(--text)}
+.foot-base{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--faint)}
+.foot-base span:first-child{margin-right:auto}
+body.first-run .foot-col{display:none}
 
 /* ---------- Thanh tab di động ---------- */
 .tabbar{display:none}

@@ -463,6 +463,36 @@ window.FG = window.FG || {};
     });
     top.querySelector('#logoutBtn').addEventListener('click', FG.auth.logout);
 
+    // Chân trang: thương hiệu, liên kết các trang, ghi chú về dữ liệu (chèn ngay sau <main>, trước thanh tab)
+    const main = document.querySelector('main');
+    if (main && !document.getElementById('siteFoot')) {
+      const link = (n) => `<a href="${n.href}"${cur(n.id)}>${n.label}</a>`;
+      const foot = document.createElement('footer');
+      foot.className = 'site-foot';
+      foot.id = 'siteFoot';
+      foot.innerHTML = `<div class="foot-in">
+        <div class="foot-brand">
+          <a class="brand" href="index.html" aria-label="FinGuard, trang tổng quan"><span class="brand-mark">${FG.icon('shield', 17)}</span>FinGuard</a>
+          <p>Ghi thu chi, xem trước số dư 30 ngày tới và kiểm tra khoản trả góp trước khi chốt đơn.</p>
+        </div>
+        <nav class="foot-col" aria-label="Các trang">
+          <p class="foot-h">Hằng ngày</p>
+          ${nav.map(link).join('')}
+        </nav>
+        <nav class="foot-col" aria-label="Công cụ">
+          <p class="foot-h">Công cụ</p>
+          ${link({ id: 'guard', href: 'guard.html', label: 'Kiểm tra trước khi mua' })}
+          ${link({ id: 'onboarding', href: 'onboarding.html', label: 'Thiết lập tài chính' })}
+        </nav>
+        <div class="foot-base">
+          <span>© ${new Date().getFullYear()} FinGuard</span>
+          ${FG.config.USE_MOCK ? '<span>Bản demo: dữ liệu chỉ lưu trên trình duyệt này.</span>' : ''}
+          <span class="foot-keys">Nhấn <kbd>N</kbd> để ghi khoản mới</span>
+        </div>
+      </div>`;
+      main.after(foot);
+    }
+
     // Thanh tab di động: 4 mục + nút "Kiểm tra" ở giữa
     const tab = document.getElementById('tabbar');
     if (tab) {
