@@ -213,8 +213,6 @@
   .guard-cta{flex-wrap:wrap;padding:14px}
   .guard-cta .btn{width:100%}
   .plan-bar{flex-wrap:wrap}
-  .due{grid-template-columns:40px minmax(0,1fr) auto;row-gap:6px}
-  .due-pay{grid-column:2 / -1;justify-self:start}
-  .due-pay:empty{display:none}
+  .due{grid-template-columns:40px minmax(0,1fr) auto}
   .sec-head{flex-wrap:wrap}
 }

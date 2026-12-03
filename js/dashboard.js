@@ -133,7 +133,7 @@
               <span class="due-d"><b class="num">${d.getDate()}</b>th ${d.getMonth() + 1}</span>
               <span class="due-m"><b>${FG.esc(x.label)}</b><span>${x.kind === 'debt' ? FG.esc(x.item || '') + ', kỳ ' + x.index + '/' + x.total : 'Chi cố định'}. ${when}</span></span>
               <span class="due-a num">${num(x.amount)}</span>
-              ${x.kind === 'debt' ? `<button class="btn btn-ghost due-pay" type="button" data-pay="${FG.esc(x.debtId)}" aria-label="Đã trả ${FG.esc(x.label)} kỳ ${x.index}">Đã trả</button>` : '<span class="due-pay" aria-hidden="true"></span>'}
+              ${x.kind === 'debt' ? `<button class="btn btn-ghost due-pay" type="button" data-pay="${FG.esc(x.debtId)}" aria-label="Đánh dấu đã trả ${FG.esc(x.label)} kỳ ${x.index}">Đánh dấu đã trả</button>` : '<span class="due-pay" aria-hidden="true"></span>'}
             </li>`;
           })
           .join('')
