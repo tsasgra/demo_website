@@ -196,7 +196,7 @@
       if (fc.status === 'danger') $('fcChart').classList.add('is-danger');
       if (fc.status === 'warning') $('fcChart').classList.add('is-warn');
       const mk = fc.firstNegative || fc.firstBelow;
-      $('flowNote').textContent = `Dự báo từ số dư khả dụng hôm nay, thu nhập ngày ${profile.payday} hàng tháng, chi cố định, các kỳ trả góp và khoảng ${num(fc.daily)} đ chi sinh hoạt mỗi ngày.`;
+      $('flowNote').textContent = `Dự báo từ số dư khả dụng hôm nay, ${profile.income ? `thu nhập ngày ${profile.payday} hàng tháng, ` : ''}chi cố định, các kỳ trả góp và khoảng ${num(fc.daily)} đ chi sinh hoạt mỗi ngày.`;
       fcChart.draw({
         lines: [{ series: fc.series, cls: 'fc-main', label: 'Dự báo' }],
         buffer: fc.buffer,

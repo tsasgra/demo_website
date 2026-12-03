@@ -11,7 +11,7 @@
 //   POST /ai/bnpl | /ai/debts | /ai/receipt  (multipart: image, type) -> JSON nháp, xem mock/extract-*.json
 //   GET  /forecast?days=30                                 -> dự báo số dư (Cashflow Engine), cùng dạng FG.cashflow.forecast
 //   POST /checks { item, days: 60 }                        -> kết quả kiểm tra giỏ trả góp, xem FG.risk.check:
-//        { item, status, start, buffer, daily, payday, focus, base, buy, causes, dues, plan, signals, nudge: { text, source } }
+//        { item, status, start, buffer, daily, payday, income, focus, base, buy, causes, dues, plan, signals, nudge: { text, source } }
 //
 // Luồng theo kiến trúc:
 //   - Mọi request đi qua API Router với JWT của Supabase Auth (FG.api gắn header Authorization).
@@ -537,6 +537,7 @@ window.FG = window.FG || {};
           buffer,
           daily: buy.daily,
           payday: d.profile.payday,
+          income: d.profile.income || 0,
           focus: { date: focus.date, balance: focus.balance },
           base: { status: base.status, series: base.series, firstNegative: base.firstNegative },
           buy: { status: buy.status, series: buy.series, min: buy.min },

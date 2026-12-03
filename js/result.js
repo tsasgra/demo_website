@@ -63,7 +63,7 @@
     // Biểu đồ
     const cls = st === 'danger' ? 'is-danger' : st === 'warning' ? 'is-warn' : 'is-safe';
     $('legend').innerHTML = `<li class="${cls}"><i></i>Nếu mua</li><li class="is-base"><i></i>Nếu không mua</li>${buffer ? '<li class="is-buf"><i></i>Dưới mức tối thiểu</li>' : ''}`;
-    $('chartSub').textContent = `Tính từ số dư khả dụng hôm nay ${money(r.start)}, cộng thu nhập ngày ${r.payday} hàng tháng, trừ chi cố định, trả góp và khoảng ${num(r.daily)} đ chi sinh hoạt mỗi ngày.`;
+    $('chartSub').textContent = `Tính từ số dư khả dụng hôm nay ${money(r.start)}, ${r.income ? `cộng thu nhập ngày ${r.payday} hàng tháng, ` : 'chưa có thu nhập đều đặn, '}trừ chi cố định, trả góp và khoảng ${num(r.daily)} đ chi sinh hoạt mỗi ngày.`;
     $('chart').classList.remove('is-danger', 'is-warn', 'is-safe');
     $('chart').classList.add(cls);
     chart.draw({

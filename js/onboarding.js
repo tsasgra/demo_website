@@ -47,16 +47,8 @@
     $('obCount').textContent = 'Bước ' + (step + 1) + ' / 3';
     sessionStorage.setItem(STEP_KEY, step);
   }
-  function validStep(s) {
-    if (s === 0 && !FG.money.parse($('income').value)) {
-      $('incomeErr').textContent = 'Nhập tổng số tiền bạn nhận mỗi tháng, ước chừng cũng được.';
-      $('income').setAttribute('aria-invalid', 'true');
-      go(0);
-      $('income').focus();
-      return false;
-    }
-    return true;
-  }
+  // Thu nhập không bắt buộc: để trống thì dự báo chỉ tính chi tiêu và các kỳ trả góp
+  const validStep = () => true;
   $('steps').addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]');
     if (!b) return;
@@ -266,10 +258,6 @@
       row('Trả góp' + (active.length ? ` <small>${active.length} khoản</small>` : ''), debtSum, '−') +
       `<div class="total${left < 0 ? ' is-neg' : ''}"><dt>Còn lại mỗi tháng</dt><dd class="num">${left < 0 ? '−' : ''}${num(Math.abs(left))} đ</dd></div>`;
 
-    if (!p.income) {
-      $('obFc').innerHTML = '<p class="muted">Nhập thu nhập để xem dự báo 30 ngày tới.</p>';
-      return;
-    }
     const start = FG.calc.available(user, txs, goals);
     const fc = FG.cashflow.forecast({ start, profile: p, debts: active.map(toDebt), days: 30, txs });
     const low = fc.min;
@@ -279,7 +267,7 @@
         : fc.status === 'warning'
           ? `Ngày ${FG.date.short(fc.firstBelow.date)} số dư còn <b class="num">${num(fc.firstBelow.balance)} đ</b>, dưới mức bạn muốn giữ.`
           : `Thấp nhất <b class="num">${num(low.balance)} đ</b> vào ngày ${FG.date.short(low.date)}.`;
-    $('obFc').innerHTML = `<div class="ob-fc-h"><span>30 ngày tới</span>${FG.statusPill(fc.status)}</div><p>${msg}</p><p class="muted">Tính từ số dư khả dụng hôm nay: <span class="num">${num(start)} đ</span>.</p>`;
+    $('obFc').innerHTML = `<div class="ob-fc-h"><span>30 ngày tới</span>${FG.statusPill(fc.status)}</div><p>${msg}</p><p class="muted">Tính từ số dư khả dụng hôm nay: <span class="num">${num(start)} đ</span>${p.income ? '' : ', chưa cộng thu nhập'}.</p>`;
   }
 
   // ---------- Lưu ----------
