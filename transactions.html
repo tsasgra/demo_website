@@ -25,10 +25,13 @@
     </div>
 
     <div class="toolbar" role="search" aria-label="Lọc giao dịch">
-      <div class="month-pick">
+      <div class="month-pick" id="monthPick">
         <button class="icon-btn" type="button" id="prevMonth" aria-label="Tháng trước"></button>
-        <b id="monthLabel" aria-live="polite"></b>
+        <button class="period-btn" type="button" id="periodBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="periodPop">
+          <span id="periodIc"></span><b id="monthLabel" aria-live="polite"></b>
+        </button>
         <button class="icon-btn" type="button" id="nextMonth" aria-label="Tháng sau"></button>
+        <div class="period-pop" id="periodPop" role="dialog" aria-label="Chọn tháng hoặc cả năm" hidden></div>
       </div>
       <div class="seg" role="group" aria-label="Lọc theo loại" id="typeSeg">
         <button type="button" data-type="all" aria-pressed="true">Tất cả</button>
