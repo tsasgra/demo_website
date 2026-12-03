@@ -161,6 +161,21 @@
   });
 
   // ---------- Tháng ----------
+  // Ô "Đã thu": khi tháng chưa có khoản thu, nói ngày dự kiến nhận (theo hồ sơ thu nhập) thay vì hiện "0 đ"
+  function incomeCell(income) {
+    if (income) return `<dd class="num is-income">+${num(income)}<small>đ</small></dd>`;
+    if (month === FG.month.current() && profile.income) {
+      const [y, m] = month.split('-').map(Number);
+      const day = Math.min(profile.payday || 1, new Date(y, m, 0).getDate());
+      const due = month + '-' + String(day).padStart(2, '0');
+      const what = `<span class="hint">${FG.esc(profile.incomeLabel || 'Thu nhập hàng tháng')}, ${num(profile.income)} đ</span>`;
+      return due >= FG.date.today()
+        ? `<dd class="is-text">Dự kiến ngày ${FG.date.short(due)}${what}</dd>`
+        : `<dd class="is-text">Chưa ghi khoản thu ngày ${FG.date.short(due)}${what}</dd>`;
+    }
+    return `<dd class="is-text">Chưa ghi khoản thu nào</dd>`;
+  }
+
   function renderMonth() {
     const cur = FG.calc.inMonth(txs, month);
     const t = FG.calc.totals(cur);
@@ -168,9 +183,9 @@
     $('nextMonth').disabled = month >= FG.month.current();
     const pct = t.income ? Math.round((t.expense / t.income) * 100) : null;
     $('stats').innerHTML = `
-      <div class="stat"><dt>Đã thu</dt><dd class="num is-income">${t.income ? '+' : ''}${num(t.income)}<small>đ</small>${t.income ? '' : '<span class="hint">Chưa ghi khoản thu nào</span>'}</dd></div>
+      <div class="stat"><dt>Đã thu</dt>${incomeCell(t.income)}</div>
       <div class="stat"><dt>Đã chi</dt><dd class="num">${t.expense ? '−' : ''}${num(t.expense)}<small>đ</small>${pct !== null ? `<span class="hint">${pct}% số đã thu</span>` : ''}</dd></div>
-      <div class="stat"><dt>Còn lại</dt><dd class="num${t.net < 0 ? ' is-negative' : ''}">${signed(t.net)}<small>đ</small>${t.net < 0 ? '<span class="hint">Đang chi nhiều hơn số đã thu</span>' : ''}</dd></div>`;
+      ${t.income ? `<div class="stat"><dt>Thu trừ chi</dt><dd class="num${t.net < 0 ? ' is-negative' : ''}">${signed(t.net)}<small>đ</small>${t.net < 0 ? '<span class="hint">Đang chi nhiều hơn số đã thu</span>' : ''}</dd></div>` : ''}`;
 
     expW.render(FG.calc.byCategory(cur, 'expense'), t.expense);
     incW.render(FG.calc.byCategory(cur, 'income'), t.income);

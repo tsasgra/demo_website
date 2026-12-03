@@ -32,7 +32,7 @@
   .acc{padding:12px 22px;flex-direction:row;justify-content:space-between;align-items:baseline}
   .acc + .acc{border-left:0;border-top:1px solid var(--frame)}
   .acc-val{font-size:24px}
-  .stats{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr;grid-auto-flow:row}
   .stat:nth-child(3){grid-column:1 / -1;border-left:0;border-top:1px solid var(--line)}
   .stat{padding:14px 16px}
   .stat dd{font-size:28px}

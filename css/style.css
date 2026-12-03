@@ -199,12 +199,13 @@ dialog.modal p b{color:var(--text);font-weight:600}
 .section + .section{margin-top:36px;padding-top:28px;border-top:1px solid var(--line)}
 .sec-sub{margin:-12px 0 16px;color:var(--faint);font-size:13.5px}
 
-.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .stat{padding:18px 22px;min-width:0}
 .stat + .stat{border-left:1px solid var(--line)}
 .stat dt{font-size:13px;color:var(--muted);margin-bottom:4px}
 .stat dd{margin:0;font-family:var(--display);font-weight:700;font-size:34px;line-height:1.05;letter-spacing:.01em}
 .stat dd small{font-size:19px;opacity:.7;margin-left:3px}
+.stat dd.is-text{font-family:var(--body);font-size:17px;font-weight:600;line-height:1.35;letter-spacing:0;padding-top:6px}
 .stat .hint{display:block;font-family:var(--body);font-size:12.5px;font-weight:400;color:var(--faint);margin-top:6px;letter-spacing:0}
 
 .spend{margin-top:22px}
