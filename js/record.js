@@ -43,15 +43,152 @@
 
   // ----- Danh mục -----
   function renderCategories() {
-    const cats = FG.CATEGORIES[state.type];
+    let cats = FG.CATEGORIES[state.type];
+    // Đang sửa một giao dịch thuộc danh mục tự tạo đã xóa: vẫn hiện danh mục đó để không bị đổi ngầm
+    if (editing && editing.type === state.type && !cats.some((c) => c.id === editing.category) && FG.cat(editing.category).custom)
+      cats = [...cats, FG.cat(editing.category)];
     if (!cats.some((c) => c.id === state.category[state.type])) state.category[state.type] = cats[0].id;
-    $('catGrid').innerHTML = cats
-      .map(
-        (c) => `<label class="tile"><input type="radio" name="category" value="${c.id}"${c.id === state.category[state.type] ? ' checked' : ''}>
-          <span><i style="background:color-mix(in srgb,${c.color} 16%,transparent);color:${c.color}">${FG.icon(c.icon, 17)}</i>${c.name}</span></label>`
-      )
-      .join('');
+    $('catGrid').innerHTML =
+      cats
+        .map((c) => {
+          const tile = `<label class="tile"><input type="radio" name="category" value="${FG.esc(c.id)}"${c.id === state.category[state.type] ? ' checked' : ''}>
+          <span><i style="background:color-mix(in srgb,${c.color} 16%,transparent);color:${c.color}">${FG.icon(c.icon, 17)}</i><span class="t-name">${FG.esc(c.name)}</span></span></label>`;
+          // Danh mục tự tạo: thêm nút sửa nằm cạnh ô chọn
+          return c.custom && !c.hidden
+            ?`<div class="tile-wrap">${tile}<button class="tile-edit" type="button" data-edit="${FG.esc(c.id)}" aria-label="Sửa danh mục ${FG.esc(c.name)}">${FG.icon('edit', 15)}</button></div>`
+            : tile;
+        })
+        .join('') +
+      `<button class="tile-add" type="button" id="catAdd">${FG.icon('plus', 17)}<span>Thêm danh mục</span></button>`;
   }
+
+  // ----- Tạo / sửa danh mục -----
+  const cm = { editing: null, icon: 'cart', color: FG.CAT_COLORS[0] };
+  const modal = $('catModal');
+  $('catClose').innerHTML = FG.icon('x', 18);
+  $('cmIcons').innerHTML = FG.CAT_ICONS.map(
+    (ic) => `<label class="cm-ic"><input type="radio" name="cmIcon" value="${ic}"><span>${FG.icon(ic, 20)}</span></label>`
+  ).join('');
+  $('cmColors').innerHTML =
+    FG.CAT_COLORS.map(
+      (col) => `<label class="cm-sw"><input type="radio" name="cmColor" value="${col}" aria-label="Màu ${col}"><span style="background:${col}"></span></label>`
+    ).join('') +
+    `<label class="cm-sw cm-custom" title="Chọn màu khác"><input type="color" id="cmCustom" aria-label="Chọn màu khác"><span>${FG.icon('plus', 16)}</span></label>`;
+  const iconLabels = {
+    cart: 'Giỏ hàng', food: 'Ăn uống', coffee: 'Cà phê', milktea: 'Trà sữa', burger: 'Đồ ăn nhanh', cake: 'Bánh ngọt', shopping: 'Túi mua sắm',
+    shirt: 'Quần áo', lipstick: 'Mỹ phẩm', car: 'Ô tô', bike: 'Xe máy, xe đạp', transport: 'Xe buýt', parking: 'Gửi xe', plane: 'Máy bay',
+    suitcase: 'Du lịch', housing: 'Nhà', bills: 'Điện', wifi: 'Mạng', ewallet: 'Điện thoại', wrench: 'Sửa chữa', education: 'Học tập',
+    book: 'Sách', health: 'Sức khỏe', dumbbell: 'Thể thao', entertainment: 'Trò chơi', film: 'Phim', music: 'Âm nhạc', people: 'Bạn bè',
+    gift: 'Quà', paw: 'Thú cưng', plant: 'Cây cảnh', bonus: 'Ngôi sao', salary: 'Tiền lương', freelance: 'Làm thêm', interest: 'Lãi', bank: 'Ngân hàng',
+  };
+  $('cmIcons').querySelectorAll('input').forEach((i) => i.setAttribute('aria-label', iconLabels[i.value] || i.value));
+
+  function paintModal() {
+    const name = $('catName').value.trim();
+    $('cmPrevIc').innerHTML = FG.icon(cm.icon, 20);
+    $('cmPrevIc').style.cssText = `background:color-mix(in srgb,${cm.color} 16%,transparent);color:${cm.color}`;
+    $('cmPrevName').textContent = name || 'Tên danh mục';
+    $('cmPrevName').classList.toggle('is-empty', !name);
+    $('catForm').style.setProperty('--cm', cm.color);
+    $('cmIcons').querySelectorAll('input').forEach((i) => (i.checked = i.value === cm.icon));
+    const preset = FG.CAT_COLORS.includes(cm.color);
+    $('cmColors').querySelectorAll('input[type=radio]').forEach((i) => (i.checked = i.value === cm.color));
+    const custom = $('cmColors').querySelector('.cm-custom');
+    custom.classList.toggle('is-on', !preset);
+    custom.querySelector('span').style.background = preset ? '' : cm.color;
+  }
+
+  function openCatModal(c) {
+    cm.editing = c || null;
+    const used = FG.CATEGORIES[state.type].map((x) => x.color);
+    cm.icon = c ? c.icon : 'cart';
+    cm.color = c ? c.color : FG.CAT_COLORS.find((col) => !used.includes(col)) || FG.CAT_COLORS[0];
+    const word = state.type === 'income' ? 'thu' : 'chi';
+    $('catModalTitle').textContent = c ? 'Sửa danh mục' : `Danh mục ${word} mới`;
+    $('catName').value = c ? c.name : '';
+    $('catNameErr').textContent = '';
+    $('catName').removeAttribute('aria-invalid');
+    $('catDelete').hidden = !c;
+    $('catSave').textContent = c ? 'Lưu thay đổi' : 'Lưu danh mục';
+    $('cmCustom').value = cm.color.toLowerCase();
+    paintModal();
+    modal.showModal();
+    $('catName').focus();
+  }
+  const closeCatModal = () => modal.close();
+
+  $('catGrid').addEventListener('click', (e) => {
+    if (e.target.closest('#catAdd')) return openCatModal();
+    const ed = e.target.closest('[data-edit]');
+    if (ed) openCatModal(FG.customCategories.find((c) => c.id === ed.dataset.edit));
+  });
+  $('catName').addEventListener('input', () => {
+    $('catNameErr').textContent = '';
+    $('catName').removeAttribute('aria-invalid');
+    paintModal();
+  });
+  $('cmIcons').addEventListener('change', (e) => {
+    cm.icon = e.target.value;
+    paintModal();
+  });
+  $('cmColors').addEventListener('change', (e) => {
+    if (e.target.name === 'cmColor') cm.color = e.target.value;
+    paintModal();
+  });
+  $('cmCustom').addEventListener('input', (e) => {
+    cm.color = e.target.value.toUpperCase();
+    paintModal();
+  });
+  $('catClose').addEventListener('click', closeCatModal);
+  $('catCancel').addEventListener('click', closeCatModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeCatModal(); // bấm ra nền tối
+  });
+  modal.addEventListener('close', () => {
+    const btn = cm.editing ? $('catGrid').querySelector(`[data-edit="${CSS.escape(cm.editing.id)}"]`) : $('catGrid').querySelector('input:checked');
+    (btn || $('catAdd')).focus();
+  });
+
+  $('catForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = { type: state.type, name: $('catName').value, icon: cm.icon, color: cm.color };
+    const btn = $('catSave');
+    btn.disabled = true;
+    try {
+      const c = cm.editing ? await FG.categories.update(cm.editing.id, data) : await FG.categories.add(data);
+      if (!cm.editing) state.category[state.type] = c.id;
+      renderCategories();
+      renderToday();
+      const was = cm.editing;
+      cm.editing = null;
+      closeCatModal();
+      $('catField').classList.remove('need-pick');
+      FG.toast(was ? `Đã lưu danh mục "${c.name}"` : `Đã thêm danh mục "${c.name}" và chọn sẵn cho khoản này`);
+    } catch (err) {
+      $('catNameErr').textContent = err.message;
+      $('catName').setAttribute('aria-invalid', 'true');
+      $('catName').focus();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('catDelete').addEventListener('click', async () => {
+    const c = cm.editing;
+    if (!c) return;
+    const yes = await FG.confirm({
+      title: `Xóa danh mục "${c.name}"?`,
+      body: 'Danh mục sẽ không còn trong danh sách khi ghi khoản mới. Các giao dịch đã ghi vẫn giữ nguyên tên và màu của danh mục này.',
+      ok: 'Xóa danh mục',
+      danger: true,
+    });
+    if (!yes) return;
+    await FG.categories.remove(c.id);
+    cm.editing = null;
+    closeCatModal();
+    renderCategories();
+    FG.toast(`Đã xóa danh mục "${c.name}"`);
+  });
 
   function renderQuick() {
     $('quick').innerHTML = QUICK[state.type].map((v) => `<button type="button" class="num" data-v="${v}">${num(v)}</button>`).join('');
@@ -274,6 +411,7 @@
   async function init() {
     $('date').value = FG.date.today();
     $('date').max = FG.date.addDays(FG.date.today(), 365);
+    await FG.categories.ready;
     txs = await FG.tx.list();
     // record.html?type=income|expense (nút "Nạp / Nhận tiền", "Ghi khoản chi" ở Tổng quan)
     const qType = new URLSearchParams(location.search).get('type');

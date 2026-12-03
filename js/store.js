@@ -4,6 +4,8 @@
 // Hợp đồng API cho Backend (đường dẫn tính từ API_BASE_URL):
 //   POST /auth/register | /auth/login | /auth/demo        -> { token, user }
 //   GET  /transactions, POST /transactions, PUT|DELETE /transactions/:id
+//   GET  /categories, POST /categories { type, name, icon, color }, PUT|DELETE /categories/:id
+//        -> danh mục tự tạo; DELETE chỉ ẩn (hidden: true) để giao dịch cũ vẫn giữ tên danh mục
 //   GET  /me/profile, PUT /me/profile                      -> hồ sơ tài chính (thu nhập, chi cố định, mức tối thiểu)
 //   GET  /debts, POST /debts, PUT|DELETE /debts/:id, POST /debts/:id/pay { account } -> { debt, transaction }
 //   GET  /goals, POST /goals, PUT|DELETE /goals/:id, POST /goals/:id/deposit { amount }
@@ -30,6 +32,7 @@ window.FG = window.FG || {};
     goals: (uid) => 'fg_goals_' + uid,
     cool: (uid) => 'fg_cool_' + uid,
     check: (uid) => 'fg_check_' + uid,
+    cats: (uid) => 'fg_cats_' + uid,
     demoVersion: 'fg_demo_v',
   };
   const DEMO_VERSION = '2';
@@ -212,6 +215,79 @@ window.FG = window.FG || {};
     // Kế hoạch bù đắp dòng tiền (khi vẫn mua dù có cảnh báo): bớt perDay đồng chi sinh hoạt mỗi ngày đến ngày until
     plan: p.plan && p.plan.perDay > 0 && p.plan.until >= FG.date.today() ? { perDay: Math.round(p.plan.perDay), until: p.plan.until, item: p.plan.item || '', cuts: p.plan.cuts || [] } : null,
   });
+
+  // ---------- Danh mục tự tạo ----------
+  const HEX = /^#[0-9a-f]{6}$/i;
+  function cleanCat(d, selfId) {
+    const type = d.type === 'income' ? 'income' : 'expense';
+    const name = String(d.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) throw new Error('Nhập tên danh mục.');
+    if (name.length > 24) throw new Error('Tên danh mục tối đa 24 ký tự.');
+    const fold = (x) => x.normalize('NFC').toLocaleLowerCase('vi');
+    const dup = FG.CATEGORIES[type].find((c) => c.id !== selfId && fold(c.name) === fold(name));
+    if (dup) throw new Error(`Đã có danh mục "${dup.name}" trong ${type === 'income' ? 'khoản thu' : 'khoản chi'}.`);
+    return {
+      type,
+      name,
+      icon: FG.CAT_ICONS.includes(d.icon) ? d.icon : 'other',
+      color: HEX.test(d.color || '') ? d.color.toUpperCase() : FG.CAT_COLORS[0],
+    };
+  }
+  FG.categories = {
+    async list() {
+      const all = mock() ? read(K.cats(uid()), []) : await FG.api.get('/categories');
+      FG.setCustomCategories(all);
+      return all;
+    },
+    async add(d) {
+      const data = cleanCat(d);
+      let c;
+      if (!mock()) c = await FG.api.post('/categories', data);
+      else {
+        const all = read(K.cats(uid()), []);
+        c = { id: 'c-' + newId(), ...data, custom: true, createdAt: new Date().toISOString() };
+        all.push(c);
+        write(K.cats(uid()), all);
+      }
+      FG.setCustomCategories([...FG.customCategories, c]);
+      return c;
+    },
+    async update(id, d) {
+      const old = FG.customCategories.find((x) => x.id === id);
+      const data = cleanCat({ ...d, type: old ? old.type : d.type }, id);
+      let c;
+      if (!mock()) c = await FG.api.put('/categories/' + id, data);
+      else {
+        const all = read(K.cats(uid()), []);
+        const i = all.findIndex((x) => x.id === id);
+        if (i < 0) throw new Error('Không tìm thấy danh mục này.');
+        all[i] = c = { ...all[i], ...data };
+        write(K.cats(uid()), all);
+      }
+      FG.setCustomCategories(FG.customCategories.map((x) => (x.id === id ? c : x)));
+      return c;
+    },
+    // Xóa = ẩn khỏi danh sách chọn; giao dịch cũ vẫn hiện đúng tên, biểu tượng, màu
+    async remove(id) {
+      if (!mock()) await FG.api.del('/categories/' + id);
+      else write(K.cats(uid()), read(K.cats(uid()), []).map((x) => (x.id === id ? { ...x, hidden: true } : x)));
+      FG.setCustomCategories(FG.customCategories.map((x) => (x.id === id ? { ...x, hidden: true } : x)));
+    },
+  };
+  // Nạp sẵn danh mục tự tạo: bản mock đọc đồng bộ nên mọi trang có ngay; Backend thật thì trang chờ FG.categories.ready
+  FG.categories.ready = (() => {
+    try {
+      if (!FG.auth.currentUser()) return Promise.resolve([]);
+      if (mock()) {
+        const all = read(K.cats(uid()), []);
+        FG.setCustomCategories(all);
+        return Promise.resolve(all);
+      }
+      return FG.categories.list().catch(() => []);
+    } catch (e) {
+      return Promise.resolve([]);
+    }
+  })();
 
   FG.profile = {
     async get() {
@@ -722,6 +798,7 @@ window.FG = window.FG || {};
       write(K.debts('demo'), debts);
       write(K.goals('demo'), goals);
       write(K.cool('demo'), cool);
+      localStorage.removeItem(K.cats('demo'));
       localStorage.removeItem(K.check('demo'));
       localStorage.setItem(K.demoVersion, DEMO_VERSION);
       const cur = FG.auth.currentUser();

@@ -85,6 +85,34 @@
     </div>
   </main>
 
+  <dialog class="modal cat-modal" id="catModal" aria-labelledby="catModalTitle">
+    <form method="dialog" id="catForm" novalidate>
+      <div class="cm-head">
+        <h2 id="catModalTitle">Danh mục chi mới</h2>
+        <button class="icon-btn" type="button" id="catClose" aria-label="Đóng"></button>
+      </div>
+      <div class="cm-preview" aria-hidden="true"><i id="cmPrevIc"></i><span id="cmPrevName"></span></div>
+      <div class="field">
+        <label class="lbl" for="catName">Tên danh mục</label>
+        <input class="txt" id="catName" maxlength="24" autocomplete="off" placeholder="Ví dụ: Cà phê, Gửi xe, Quỹ lớp" aria-describedby="catNameErr">
+        <p class="err" id="catNameErr" aria-live="polite"></p>
+      </div>
+      <fieldset class="field">
+        <legend class="lbl">Biểu tượng</legend>
+        <div class="cm-icons" id="cmIcons"></div>
+      </fieldset>
+      <fieldset class="field">
+        <legend class="lbl">Màu</legend>
+        <div class="cm-colors" id="cmColors"></div>
+      </fieldset>
+      <div class="modal-actions cm-actions">
+        <button class="btn btn-danger" type="button" id="catDelete" hidden>Xóa danh mục</button>
+        <button class="btn btn-ghost" type="button" id="catCancel">Hủy</button>
+        <button class="btn btn-primary" type="submit" id="catSave">Lưu danh mục</button>
+      </div>
+    </form>
+  </dialog>
+
   <nav class="tabbar" id="tabbar" aria-label="Điều hướng"></nav>
 
   <script src="js/config.js"></script>

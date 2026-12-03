@@ -172,13 +172,13 @@
     const cats = FG.calc.byCategory(cur, 'expense');
     $('spendTotal').textContent = t.expense ? num(t.expense) + ' đ' : '';
     $('stack').hidden = !cats.length;
-    $('stack').innerHTML = cats.map((c) => `<span style="flex-grow:${c.amount};background:${c.cat.color}" title="${c.cat.name}"></span>`).join('');
+    $('stack').innerHTML = cats.map((c) => `<span style="flex-grow:${c.amount};background:${c.cat.color}" title="${FG.esc(c.cat.name)}"></span>`).join('');
     $('stack').setAttribute('aria-label', cats.map((c) => `${c.cat.name} ${Math.round(c.share * 100)}%`).join(', '));
     $('legend').innerHTML = cats.length
       ? cats
           .map((c) => {
             const p = c.share * 100;
-            return `<li><i style="background:${c.cat.color}"></i><span class="nm">${c.cat.name}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${p < 1 ? '<1' : Math.round(p)}%</span></li>`;
+            return `<li><i style="background:${c.cat.color}"></i><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${p < 1 ? '<1' : Math.round(p)}%</span></li>`;
           })
           .join('')
       : `<li class="empty">Chưa có khoản chi nào trong ${monthName(month).toLowerCase()}.</li>`;
@@ -296,7 +296,7 @@
     const cats = FG.CATEGORIES[type];
     const sel = cats.some((c) => c.id === pref) ? pref : cats[0].id;
     $('sheetCats').innerHTML = cats
-      .map((c) => `<label class="chip"><input type="radio" name="cat" value="${c.id}"${c.id === sel ? ' checked' : ''}><span><span style="color:${c.color};display:flex">${FG.icon(c.icon, 15)}</span>${c.name}</span></label>`)
+      .map((c) => `<label class="chip"><input type="radio" name="cat" value="${FG.esc(c.id)}"${c.id === sel ? ' checked' : ''}><span><span style="color:${c.color};display:flex">${FG.icon(c.icon, 15)}</span>${FG.esc(c.name)}</span></label>`)
       .join('');
     sheet.dataset.type = type;
     $('sheetAccLegend').textContent = type === 'expense' ? 'Trả từ tài khoản' : 'Nhận vào tài khoản';
@@ -408,6 +408,7 @@
 
   // ---------- Khởi động ----------
   async function reload(newId) {
+    await FG.categories.ready;
     [txs, profile, debts, goals] = await Promise.all([FG.tx.list(), FG.profile.get(), FG.debts.list(), FG.goals.list()]);
     // Dự báo lấy từ Cashflow Engine (GET /forecast), không tự tính ở trang
     fc = profile.onboarded ? await FG.risk.forecast(30) : null;

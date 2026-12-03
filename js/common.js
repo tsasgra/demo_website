@@ -49,6 +49,27 @@ window.FG = window.FG || {};
     freelance: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20"/>',
     gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8C10.5 4 7 4 7 6s2.5 2 5 2zm0 0c1.5-4 5-4 5-2s-2.5 2-5 2z"/>',
     interest: '<path d="M18.5 5.5 5.5 18.5"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+    // biểu tượng cho danh mục tự tạo
+    car: '<path d="M5.5 12 7.2 7.3A2 2 0 0 1 9.1 6h5.8a2 2 0 0 1 1.9 1.3L18.5 12"/><rect x="3.5" y="12" width="17" height="5.5" rx="1.6"/><path d="M6.5 17.5V20M17.5 17.5V20M7.5 14.8h.01M16.5 14.8h.01"/>',
+    bike: '<circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 10h6l3.5 6.5M15 10l-1.5-3.5H16M9 10l3 6.5h1.5"/>',
+    plane: '<path d="M10.5 4.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5V10l7 4v2l-7-2v4l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5v-4l-7 2v-2l7-4z"/>',
+    suitcase: '<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M3.5 12.5h17"/>',
+    parking: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.5 17V7H13a3 3 0 0 1 0 6H9.5"/>',
+    coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3.5v2.5M12 3.5v2.5"/>',
+    milktea: '<path d="M6.5 8.5h11l-1.3 11.7a1 1 0 0 1-1 .8H8.8a1 1 0 0 1-1-.8z"/><path d="M5 8.5h14M13 8.5l2-5.5"/><circle cx="10" cy="17" r=".8"/><circle cx="13.5" cy="16" r=".8"/>',
+    burger: '<path d="M4 10.5C4 7 7.6 4.5 12 4.5s8 2.5 8 6z"/><path d="M3 14h18M5 17.5h14v.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>',
+    cake: '<path d="M4 20.5h16V13a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 15.5c1.3 0 1.3 1 2.7 1s1.3-1 2.6-1 1.4 1 2.7 1 1.3-1 2.6-1 1.4 1 2.7 1 1.4-1 2.7-1M12 11V7.5M12 3.5c.8.9.8 1.9 0 2.5-.8-.6-.8-1.6 0-2.5z"/>',
+    shirt: '<path d="M8.5 3.5 4 5.5 2.5 10l3 1.2v9.3h13v-9.3l3-1.2L20 5.5l-4.5-2c-.6 1.5-1.9 2.3-3.5 2.3S9.1 5 8.5 3.5z"/>',
+    lipstick: '<path d="M9 21h6v-8H9zM9.5 13V9h5v4M10.5 9V5.5l3-2V9"/>',
+    book: '<path d="M4 19.5v-14a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13v-4"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01" stroke-width="2.6"/>',
+    wrench: '<path d="M15 4.5a4.5 4.5 0 0 0-4.3 5.8L4 17a2.1 2.1 0 0 0 3 3l6.7-6.7A4.5 4.5 0 0 0 19.5 9l-2.8 2.8-2.9-.7-.7-2.9z"/>',
+    dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+    music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
+    paw: '<circle cx="6.5" cy="10.5" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14.5" cy="6" r="1.7"/><circle cx="18" cy="10.5" r="1.7"/><path d="M12 12c-3 0-5.5 3.3-5.5 5.6 0 1.5 1.2 2.4 2.7 2.4.9 0 1.7-.5 2.8-.5s1.9.5 2.8.5c1.5 0 2.7-.9 2.7-2.4C17.5 15.3 15 12 12 12z"/>',
+    plant: '<path d="M12 21v-9M12 12c0-4 2.5-7 7-7 0 4.5-3 7-7 7zM12 14.5C12 11 9.8 9 6 9c0 3.5 2.2 5.5 6 5.5z"/>',
     // tài khoản
     cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
     bank: '<path d="M3 9.5h18L12 4z"/><path d="M5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3 20.5h18"/>',
@@ -80,8 +101,32 @@ window.FG = window.FG || {};
       { id: 'other-income', name: 'Khác', icon: 'other', color: '#7FC8A9' },
     ],
   };
-  const ALL_CATS = [...FG.CATEGORIES.expense, ...FG.CATEGORIES.income];
-  FG.cat = (id) => ALL_CATS.find((c) => c.id === id) || { id, name: 'Khác', icon: 'other', color: '#9A9FA8' };
+  // Biểu tượng và màu cho danh mục tự tạo (trang Ghi thu chi)
+  FG.CAT_ICONS = ['cart', 'food', 'coffee', 'milktea', 'burger', 'cake', 'shopping', 'shirt',
+    'lipstick', 'car', 'bike', 'transport', 'parking', 'plane', 'suitcase', 'housing',
+    'bills', 'wifi', 'ewallet', 'wrench', 'education', 'book', 'health', 'dumbbell',
+    'entertainment', 'film', 'music', 'people', 'gift', 'paw', 'plant', 'bonus',
+    'salary', 'freelance', 'interest', 'bank'];
+  FG.CAT_COLORS = ['#F08A97', '#F4A261', '#E9C46A', '#E6C47E', '#B8CF8E', '#7FC8A9', '#5CC8D6', '#8FB3D9',
+    '#7B9CF0', '#A78BFA', '#C9A7E8', '#F49AC2', '#E76F51', '#EF6B6B', '#4ADE80', '#9A9FA8'];
+
+  // Danh mục tự tạo được chèn trước mục "Khác" của từng loại. Danh mục đã xóa thì ẩn khỏi lựa chọn
+  // nhưng vẫn tra được tên, để giao dịch cũ không bị đổi thành "Khác".
+  const BUILTIN = { expense: FG.CATEGORIES.expense.slice(), income: FG.CATEGORIES.income.slice() };
+  let catIndex = {};
+  FG.customCategories = [];
+  FG.setCustomCategories = (list) => {
+    FG.customCategories = Array.isArray(list) ? list : [];
+    ['expense', 'income'].forEach((type) => {
+      const base = BUILTIN[type];
+      const mine = FG.customCategories.filter((c) => c.type === type && !c.hidden);
+      FG.CATEGORIES[type].splice(0, Infinity, ...base.slice(0, -1), ...mine, base[base.length - 1]);
+    });
+    catIndex = {};
+    [...BUILTIN.expense, ...BUILTIN.income, ...FG.customCategories].forEach((c) => (catIndex[c.id] = c));
+  };
+  FG.setCustomCategories([]);
+  FG.cat = (id) => catIndex[id] || { id, name: 'Khác', icon: 'other', color: '#9A9FA8' };
 
   FG.ACCOUNTS = [
     { id: 'cash', name: 'Tiền mặt', icon: 'cash' },
@@ -392,7 +437,7 @@ window.FG = window.FG || {};
       </div></div>`;
     if (isDemo)
       top.querySelector('#resetDemoBtn').addEventListener('click', async () => {
-        const yes = await FG.confirm({ title: 'Làm mới dữ liệu demo?', body: 'Mọi giao dịch, khoản trả góp, hũ và hàng chờ của tài khoản demo sẽ quay về như lúc đầu.', ok: 'Làm mới' });
+        const yes = await FG.confirm({ title: 'Làm mới dữ liệu demo?', body: 'Mọi giao dịch, danh mục tự tạo, khoản trả góp, hũ và hàng chờ của tài khoản demo sẽ quay về như lúc đầu.', ok: 'Làm mới' });
         if (!yes) return;
         FG.seed.resetDemo();
         location.href = 'index.html';

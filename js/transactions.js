@@ -41,7 +41,9 @@
     const label = { expense: 'Khoản chi', income: 'Khoản thu' };
     let html = '<option value="all">Mọi danh mục</option>';
     groups.forEach((g) => {
-      html += `<optgroup label="${label[g]}">` + FG.CATEGORIES[g].map((c) => `<option value="${c.id}">${c.name}</option>`).join('') + '</optgroup>';
+      // Danh mục tự tạo đã xóa nhưng còn giao dịch thì vẫn cho lọc
+      const old = FG.customCategories.filter((c) => c.hidden && c.type === g && txs.some((t) => t.category === c.id));
+      html += `<optgroup label="${label[g]}">` + [...FG.CATEGORIES[g], ...old].map((c) => `<option value="${FG.esc(c.id)}">${FG.esc(c.name)}</option>`).join('') + '</optgroup>';
     });
     $('catFilter').innerHTML = html;
     if (![...$('catFilter').options].some((o) => o.value === f.category)) f.category = 'all';
@@ -136,7 +138,9 @@
   }
 
   async function reload() {
+    await FG.categories.ready;
     txs = await FG.tx.list();
+    fillCategories();
     render();
   }
 

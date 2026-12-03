@@ -302,6 +302,42 @@ dialog.sheet[open]{animation:slideIn .28s cubic-bezier(.2,.8,.2,1)}
 .tile i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
 .tile input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
 .tile input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.t-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Danh mục tự tạo: ô chọn + nút sửa */
+.tile-wrap{position:relative;min-width:0}
+.tile-wrap .tile > span{padding-right:44px}
+.tile-edit{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--faint);z-index:1}
+.tile-edit:hover{color:var(--text);background:var(--line)}
+.tile-edit:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tile-add{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;border-radius:12px;border:1px dashed var(--line-2);background:transparent;color:var(--muted);font-size:14px;font-weight:500;text-align:left;transition:color .15s,border-color .15s,background .15s}
+.tile-add .ic{width:30px;height:30px;padding:6px;border-radius:9px;background:var(--surface-2);color:var(--accent);flex:none}
+.tile-add:hover{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+
+/* Hộp tạo / sửa danh mục */
+dialog.cat-modal{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
+.cat-modal form{display:flex;flex-direction:column;max-height:calc(100dvh - 34px);overflow-y:auto;padding:20px 22px 0}
+.cm-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+dialog.modal .cm-head h2{margin:0}
+.cm-preview{display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--cm) 45%,var(--line));background:color-mix(in srgb,var(--cm) 7%,var(--surface-2))}
+.cm-preview i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none}
+.cm-preview span{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-preview span.is-empty{color:var(--faint);font-weight:500}
+.cat-modal .field{display:block;margin:14px 0 0;padding:0;border:0;min-width:0}
+.cat-modal .lbl{display:block;margin-bottom:8px}
+.cm-icons{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.cm-ic,.cm-sw{position:relative}
+.cm-ic input,.cm-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.cm-ic span{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);color:var(--muted);transition:border-color .15s,background .15s,color .15s}
+.cm-ic:hover span{border-color:var(--line-2);color:var(--text)}
+.cm-ic input:checked + span{border-color:var(--cm);color:var(--cm);background:color-mix(in srgb,var(--cm) 14%,transparent)}
+.cm-colors{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
+.cm-sw span{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:box-shadow .15s,transform .15s}
+.cm-sw input:checked + span,.cm-custom.is-on span{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.cm-ic input:focus-visible + span,.cm-sw input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.cm-custom span{background:conic-gradient(from 90deg,#F08A97,#E9C46A,#4ADE80,#5CC8D6,#7B9CF0,#C9A7E8,#F08A97);color:#0B1120}
+.cm-custom.is-on span .ic{display:none}
+.cm-actions{position:sticky;bottom:0;margin:20px -22px 0;padding:14px 22px 18px;background:var(--surface);border-top:1px solid var(--line)}
+.cm-actions .btn-danger{margin-right:auto}
 .accs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .accs .tile > span{height:auto;padding:11px 12px;flex-direction:column;align-items:flex-start;gap:2px}
 .accs .a-name{display:flex;align-items:center;gap:8px;font-weight:600}
