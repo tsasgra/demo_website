@@ -170,19 +170,63 @@
       <div class="stat"><dt>Còn lại</dt><dd class="num${t.net < 0 ? ' is-negative' : ''}">${signed(t.net)}<small>đ</small>${t.net < 0 ? '<span class="hint">Đang chi nhiều hơn số đã thu</span>' : ''}</dd></div>`;
 
     const cats = FG.calc.byCategory(cur, 'expense');
-    $('spendTotal').textContent = t.expense ? num(t.expense) + ' đ' : '';
-    $('stack').hidden = !cats.length;
-    $('stack').innerHTML = cats.map((c) => `<span style="flex-grow:${c.amount};background:${c.cat.color}" title="${FG.esc(c.cat.name)}"></span>`).join('');
-    $('stack').setAttribute('aria-label', cats.map((c) => `${c.cat.name} ${Math.round(c.share * 100)}%`).join(', '));
+    spend = { cats, total: t.expense };
+    renderDonut();
     $('legend').innerHTML = cats.length
       ? cats
-          .map((c) => {
+          .map((c, i) => {
             const p = c.share * 100;
-            return `<li><i style="background:${c.cat.color}"></i><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${p < 1 ? '<1' : Math.round(p)}%</span></li>`;
+            return `<li data-i="${i}"><i style="background:${c.cat.color}"></i><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${p < 1 ? '<1' : Math.round(p)}%</span></li>`;
           })
           .join('')
       : `<li class="empty">Chưa có khoản chi nào trong ${monthName(month).toLowerCase()}.</li>`;
   }
+
+  // ---------- Biểu đồ tròn: chi theo danh mục ----------
+  let spend = { cats: [], total: 0 };
+  const R = 48;
+  const CIRC = 2 * Math.PI * R;
+  function renderDonut() {
+    const { cats } = spend;
+    const gap = cats.length > 1 ? 1.4 : 0;
+    let off = 0;
+    const segs = cats.map((c, i) => {
+      const len = c.share * CIRC;
+      const s = `<circle class="dn-seg" data-i="${i}" cx="60" cy="60" r="${R}" stroke="${c.cat.color}" stroke-dasharray="${Math.max(len - gap, 0.8).toFixed(2)} ${CIRC.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+      off += len;
+      return s;
+    });
+    $('donut').innerHTML = `<circle class="dn-track" cx="60" cy="60" r="${R}"/><g transform="rotate(-90 60 60)">${segs.join('')}</g>`;
+    $('donut').setAttribute(
+      'aria-label',
+      cats.length
+        ? 'Biểu đồ tròn chi theo danh mục: ' + cats.map((c) => `${c.cat.name} ${Math.round(c.share * 100)}%`).join(', ')
+        : 'Chưa có khoản chi nào'
+    );
+    focusSlice(-1);
+  }
+  // Rê chuột vào lát hoặc dòng chú thích: làm nổi lát đó, giữa vòng hiện tên và tỉ lệ
+  function focusSlice(i) {
+    const c = spend.cats[i];
+    $('donutFig').classList.toggle('has-focus', !!c);
+    document.querySelectorAll('#donut .dn-seg, #legend li[data-i]').forEach((el) => el.classList.toggle('is-on', !!c && Number(el.dataset.i) === i));
+    if (c) {
+      const p = c.share * 100;
+      $('donutVal').textContent = (p < 1 ? '<1' : Math.round(p)) + '%';
+      $('donutLbl').textContent = c.cat.name;
+    } else {
+      $('donutVal').textContent = num(spend.total) + ' đ';
+      $('donutLbl').textContent = spend.total ? 'đã chi' : 'chưa chi';
+    }
+    $('donutVal').classList.toggle('is-long', $('donutVal').textContent.length > 11); // từ 10 triệu trở lên: chữ nhỏ lại cho vừa lòng vòng
+  }
+  ['donut', 'legend'].forEach((id) => {
+    $(id).addEventListener('pointerover', (e) => {
+      const el = e.target.closest('[data-i]');
+      if (el) focusSlice(Number(el.dataset.i));
+    });
+    $(id).addEventListener('pointerleave', () => focusSlice(-1));
+  });
 
   // ---------- Biểu đồ: 30 ngày tới (dự báo) / 30 ngày qua ----------
   let view = 'next';
