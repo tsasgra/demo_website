@@ -4,42 +4,6 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "prototype/ghi.html"
-        ],
-        "createdAt": "2026-12-02T19:06:34.308Z",
-        "reason": "Claude: flagged line is .btn-primary, measured in browser #1A1406 on #D6AE5C (~9:1), static checker cannot resolve CSS vars from shared.css"
-      },
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "prototype/so.html"
-        ],
-        "createdAt": "2026-12-02T19:06:34.422Z",
-        "reason": "Claude: flagged line is .btn-primary, measured in browser #1A1406 on #D6AE5C (~9:1), static checker cannot resolve CSS vars from shared.css"
-      },
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "prototype/dang-nhap.html"
-        ],
-        "createdAt": "2026-12-02T19:06:34.571Z",
-        "reason": "Claude: flagged line is .btn-primary, measured in browser #1A1406 on #D6AE5C (~9:1), static checker cannot resolve CSS vars from shared.css"
-      },
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "prototype/archive/bang-mau-6-mau.html"
-        ],
-        "createdAt": "2026-12-02T19:17:23.664Z",
-        "reason": "Claude: frozen backup copy of the old six-palette prototype, not shipped; flagged line is .btn-primary whose colour comes from theme vars the static checker cannot resolve"
-      },
-      {
         "rule": "cramped-padding",
         "value": "*",
         "files": [
