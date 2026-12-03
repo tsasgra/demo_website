@@ -786,9 +786,9 @@ body.first-run .nav,body.first-run .topbar-end .btn,body.first-run .tabbar{displ
 .fc-sub .pill.is-danger{color:#FFB3A5}
 .fc-sub a{color:var(--engrave);text-underline-offset:3px}
 .accounts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.acc-jar{text-decoration:none;color:inherit;transition:background .15s}
-.acc-jar:hover{background:rgba(251,246,234,.05)}
-.acc-jar .acc-val{color:var(--on-note-muted)}
+.bal-jar{display:inline-block;margin-top:10px;font-size:13.5px;color:var(--on-note-muted);text-decoration:none;text-underline-offset:3px}
+.bal-jar b{color:var(--on-note);font-weight:600}
+.bal-jar:hover{text-decoration:underline;color:var(--on-note)}
 
 .guard-cta{display:flex;align-items:center;gap:16px;margin-top:16px;padding:16px 18px 16px 20px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);background:linear-gradient(100deg,var(--accent-soft),transparent 62%);text-decoration:none;transition:border-color .15s,background .15s}
 .guard-cta:hover{border-color:var(--accent)}

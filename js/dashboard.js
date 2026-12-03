@@ -69,8 +69,11 @@
     $('accounts').innerHTML =
       FG.ACCOUNTS.map(
         (a) => `<div class="acc"><span class="acc-name">${FG.icon(a.icon, 15)}${a.name}</span><span class="acc-val num${b[a.id] < 0 ? ' is-negative' : ''}">${signed(b[a.id])}<small>đ</small></span></div>`
-      ).join('') +
-      (reserved ? `<a class="acc acc-jar" href="goals.html#jars"><span class="acc-name">${FG.icon('jar', 15)}Trong hũ, không tính</span><span class="acc-val num">−${num(reserved)}<small>đ</small></span></a>` : '');
+      ).join('');
+    // Tiền để riêng trong hũ: một dòng nhạt dưới số dư, không xếp ngang hàng với các nguồn tiền
+    const jar = $('balJar');
+    jar.hidden = !reserved;
+    jar.innerHTML = reserved ? `Tổng <b class="num">${signed(b.total)} đ</b>, đã để riêng <b class="num">${num(reserved)} đ</b> vào hũ` : '';
 
     // Dòng dự báo 30 ngày tới
     const sub = $('noteSub');
