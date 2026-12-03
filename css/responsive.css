@@ -13,7 +13,8 @@
   .nav,.topbar-end .btn{display:none}
   main{padding:18px 16px 40px}
   .foot-in{grid-template-columns:1fr 1fr;gap:24px 16px;padding:28px 16px calc(68px + 28px + env(safe-area-inset-bottom))}
-  .foot-brand,.foot-base{grid-column:1/-1}
+  .foot-brand,.foot-team,.foot-base{grid-column:1/-1}
+  .foot-team ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
   .foot-base{flex-direction:column}
   .foot-keys{display:none}
   .page-head{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}

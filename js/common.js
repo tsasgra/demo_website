@@ -484,6 +484,15 @@ window.FG = window.FG || {};
           ${link({ id: 'guard', href: 'guard.html', label: 'Kiểm tra trước khi mua' })}
           ${link({ id: 'onboarding', href: 'onboarding.html', label: 'Thiết lập tài chính' })}
         </nav>
+        <section class="foot-team" aria-labelledby="footTeamH">
+          <p class="foot-h" id="footTeamH">Đội 3 · The Musketeers</p>
+          <ul>
+            <li>Nguyễn Quốc Phong <span>Đội trưởng, Developer</span></li>
+            <li>Nguyễn Thanh Tú <span>Developer</span></li>
+            <li>Trần Trung Hiếu <span>Developer</span></li>
+            <li>Nguyễn Anh Kiệt <span>Operation</span></li>
+          </ul>
+        </section>
         <div class="foot-base">
           <span>© ${new Date().getFullYear()} FinGuard</span>
           ${FG.config.USE_MOCK ? '<span>Bản demo: dữ liệu chỉ lưu trên trình duyệt này.</span>' : ''}
