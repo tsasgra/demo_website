@@ -135,8 +135,9 @@
     const act = b.dataset.act;
     if (act === 'wait') {
       b.disabled = true;
-      if (chk.cooldownId) await FG.cooldowns.setStatus(chk.cooldownId, 'dropped');
-      await FG.cooldowns.add(it);
+      // Món vừa hết 48 giờ: chạy lại đồng hồ cho chính món đó (không đánh dấu "không mua", không tạo bản sao)
+      if (chk.cooldownId) await FG.cooldowns.restart(chk.cooldownId);
+      else await FG.cooldowns.add(it);
       return done(`Đã đưa ${it.name} vào hàng chờ 48 giờ`, 'goals.html#cool');
     }
     if (act === 'jar') {

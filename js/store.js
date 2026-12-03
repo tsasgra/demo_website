@@ -7,7 +7,7 @@
 //   GET  /me/profile, PUT /me/profile                      -> hồ sơ tài chính (thu nhập, chi cố định, mức tối thiểu)
 //   GET  /debts, POST /debts, PUT|DELETE /debts/:id, POST /debts/:id/pay { account } -> { debt, transaction }
 //   GET  /goals, POST /goals, PUT|DELETE /goals/:id, POST /goals/:id/deposit { amount }
-//   GET  /cooldowns, POST /cooldowns, PUT /cooldowns/:id
+//   GET  /cooldowns, POST /cooldowns, PUT /cooldowns/:id { status } | { status: "waiting", until } (hoãn tiếp, chạy lại 48h)
 //   POST /ai/bnpl | /ai/debts | /ai/receipt  (multipart: image, type) -> JSON nháp, xem mock/extract-*.json
 //   GET  /forecast?days=30                                 -> dự báo số dư (Cashflow Engine), cùng dạng FG.cashflow.forecast
 //   POST /checks { item, days: 60 }                        -> kết quả kiểm tra giỏ trả góp, xem FG.risk.check:
@@ -395,6 +395,21 @@ window.FG = window.FG || {};
       if (!c) throw new Error('Không tìm thấy món này trong hàng chờ.');
       c.status = status;
       c.decidedAt = new Date().toISOString();
+      write(K.cool(uid()), all);
+      return c;
+    },
+    // Hết 48 giờ, kiểm tra lại rồi chọn hoãn tiếp: chạy lại đồng hồ trên chính món đó,
+    // không tạo món mới và không tính là "đã tránh mua"
+    async restart(id) {
+      const until = new Date(Date.now() + COOL_MS).toISOString();
+      if (!mock()) return FG.api.put('/cooldowns/' + id, { status: 'waiting', until });
+      const all = read(K.cool(uid()), []);
+      const c = all.find((x) => x.id === id);
+      if (!c) throw new Error('Không tìm thấy món này trong hàng chờ.');
+      c.status = 'waiting';
+      c.until = until;
+      c.restarts = (c.restarts || 0) + 1;
+      delete c.decidedAt;
       write(K.cool(uid()), all);
       return c;
     },
