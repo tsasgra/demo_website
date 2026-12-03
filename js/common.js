@@ -94,11 +94,11 @@ window.FG = window.FG || {};
     ],
     income: [
       { id: 'salary', name: 'Lương', icon: 'salary', color: '#7FC8A9' },
-      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#7FC8A9' },
-      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#7FC8A9' },
-      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#7FC8A9' },
-      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#7FC8A9' },
-      { id: 'other-income', name: 'Khác', icon: 'other', color: '#7FC8A9' },
+      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#E9C46A' },
+      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#8FB3D9' },
+      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#F49AC2' },
+      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#A78BFA' },
+      { id: 'other-income', name: 'Khác', icon: 'other', color: '#9A9FA8' },
     ],
   };
   // Biểu tượng và màu cho danh mục tự tạo (trang Ghi thu chi)

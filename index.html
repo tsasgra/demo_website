@@ -71,14 +71,22 @@
             </div>
           </div>
           <dl class="stats" id="stats"></dl>
-          <div class="spend">
-            <div class="spend-title"><span>Chi vào đâu</span></div>
-            <div class="spend-body">
-              <figure class="donut" id="donutFig">
-                <svg class="donut-svg" id="donut" viewBox="0 0 120 120" role="img"></svg>
-                <figcaption class="donut-c" aria-hidden="true"><b class="num" id="donutVal"></b><span id="donutLbl"></span></figcaption>
+          <div class="spend spend-pair">
+            <div class="spend-col">
+              <div class="spend-title">Chi vào đâu</div>
+              <figure class="donut" id="expFig">
+                <svg class="donut-svg" id="expDonut" viewBox="0 0 120 120" role="img"></svg>
+                <figcaption class="donut-c" aria-hidden="true"><b class="num" id="expVal"></b><span id="expLbl"></span></figcaption>
               </figure>
-              <ul class="legend" id="legend"></ul>
+              <ul class="legend" id="expLegend"></ul>
+            </div>
+            <div class="spend-col">
+              <div class="spend-title">Tiền đến từ đâu</div>
+              <figure class="donut" id="incFig">
+                <svg class="donut-svg" id="incDonut" viewBox="0 0 120 120" role="img"></svg>
+                <figcaption class="donut-c" aria-hidden="true"><b class="num" id="incVal"></b><span id="incLbl"></span></figcaption>
+              </figure>
+              <ul class="legend" id="incLegend"></ul>
             </div>
           </div>
         </section>
