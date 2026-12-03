@@ -1,8 +1,9 @@
 /* FinGuard — Mực & vàng. Phần dùng chung cho mọi trang + từng trang trong ứng dụng. */
 :root{
   --text:#ECEEF1;
-  --bg:#0B1120; --surface:#121A2B; --surface-2:#19223A; --line:#222C44; --line-2:#2D3853;
-  --muted:#98A1B3; --faint:#7F889C;
+  --bg:#090E1B; --surface:#10172A; --surface-2:#172038; --line:#222C44; --line-2:#2D3853;
+  /* chữ phụ: tối thiểu ~6.4:1 trên mọi nền (bg, surface, surface-2) */
+  --muted:#AEB6C6; --faint:#9AA3B6;
   /* tờ tiền */
   --n1:#0A1430; --n2:#10204A; --n3:#182E63; --n4:#203B78;
   --on-note:#FBF6EA; --on-note-muted:#E9DFC6; --engrave:#E0BE74;
