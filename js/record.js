@@ -52,7 +52,7 @@
       cats
         .map((c) => {
           const tile = `<label class="tile"><input type="radio" name="category" value="${FG.esc(c.id)}"${c.id === state.category[state.type] ? ' checked' : ''}>
-          <span><i style="background:color-mix(in srgb,${c.color} 16%,transparent);color:${c.color}">${FG.icon(c.icon, 17)}</i><span class="t-name">${FG.esc(c.name)}</span></span></label>`;
+          <span><i style="background:color-mix(in srgb,${c.color} 24%,transparent);color:${c.color}">${FG.icon(c.icon, 17)}</i><span class="t-name">${FG.esc(c.name)}</span></span></label>`;
           // Danh mục tự tạo: thêm nút sửa nằm cạnh ô chọn
           return c.custom && !c.hidden
             ?`<div class="tile-wrap">${tile}<button class="tile-edit" type="button" data-edit="${FG.esc(c.id)}" aria-label="Sửa danh mục ${FG.esc(c.name)}">${FG.icon('edit', 15)}</button></div>`
@@ -86,7 +86,7 @@
   function paintModal() {
     const name = $('catName').value.trim();
     $('cmPrevIc').innerHTML = FG.icon(cm.icon, 20);
-    $('cmPrevIc').style.cssText = `background:color-mix(in srgb,${cm.color} 16%,transparent);color:${cm.color}`;
+    $('cmPrevIc').style.cssText = `background:color-mix(in srgb,${cm.color} 24%,transparent);color:${cm.color}`;
     $('cmPrevName').textContent = name || 'Tên danh mục';
     $('cmPrevName').classList.toggle('is-empty', !name);
     $('catForm').style.setProperty('--cm', cm.color);

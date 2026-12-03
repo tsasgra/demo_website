@@ -81,23 +81,23 @@ window.FG = window.FG || {};
   // ---------- Danh mục & tài khoản ----------
   FG.CATEGORIES = {
     expense: [
-      { id: 'food', name: 'Ăn uống', icon: 'food', color: '#F08A97' },
-      { id: 'transport', name: 'Di chuyển', icon: 'transport', color: '#8FB3D9' },
-      { id: 'shopping', name: 'Mua sắm', icon: 'shopping', color: '#C9A7E8' },
-      { id: 'bills', name: 'Hóa đơn', icon: 'bills', color: '#D9C7A8' },
-      { id: 'housing', name: 'Nhà ở', icon: 'housing', color: '#E9E2D6' },
-      { id: 'entertainment', name: 'Giải trí', icon: 'entertainment', color: '#9FD3D0' },
-      { id: 'health', name: 'Sức khỏe', icon: 'health', color: '#E8B4A0' },
-      { id: 'education', name: 'Học tập', icon: 'education', color: '#B8CF8E' },
-      { id: 'installment', name: 'Trả góp', icon: 'installment', color: '#E0BE74' },
+      { id: 'food', name: 'Ăn uống', icon: 'food', color: '#F2707F' },
+      { id: 'transport', name: 'Di chuyển', icon: 'transport', color: '#6FA2DD' },
+      { id: 'shopping', name: 'Mua sắm', icon: 'shopping', color: '#B88BE6' },
+      { id: 'bills', name: 'Hóa đơn', icon: 'bills', color: '#D6A56E' },
+      { id: 'housing', name: 'Nhà ở', icon: 'housing', color: '#E6D6B8' },
+      { id: 'entertainment', name: 'Giải trí', icon: 'entertainment', color: '#5CCBC4' },
+      { id: 'health', name: 'Sức khỏe', icon: 'health', color: '#EE9A7C' },
+      { id: 'education', name: 'Học tập', icon: 'education', color: '#A3CB5E' },
+      { id: 'installment', name: 'Trả góp', icon: 'installment', color: '#EDB548' },
       { id: 'other-expense', name: 'Khác', icon: 'other', color: '#9A9FA8' },
     ],
     income: [
-      { id: 'salary', name: 'Lương', icon: 'salary', color: '#7FC8A9' },
-      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#E9C46A' },
-      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#8FB3D9' },
-      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#F49AC2' },
-      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#A78BFA' },
+      { id: 'salary', name: 'Lương', icon: 'salary', color: '#4FC493' },
+      { id: 'bonus', name: 'Thưởng', icon: 'bonus', color: '#F2C94C' },
+      { id: 'freelance', name: 'Việc làm thêm', icon: 'freelance', color: '#6FA2DD' },
+      { id: 'gift', name: 'Được cho, tặng', icon: 'gift', color: '#F57DB2' },
+      { id: 'interest', name: 'Lãi tiết kiệm', icon: 'interest', color: '#9F82FA' },
       { id: 'other-income', name: 'Khác', icon: 'other', color: '#9A9FA8' },
     ],
   };
@@ -107,8 +107,10 @@ window.FG = window.FG || {};
     'bills', 'wifi', 'ewallet', 'wrench', 'education', 'book', 'health', 'dumbbell',
     'entertainment', 'film', 'music', 'people', 'gift', 'paw', 'plant', 'bonus',
     'salary', 'freelance', 'interest', 'bank'];
-  FG.CAT_COLORS = ['#F08A97', '#F4A261', '#E9C46A', '#E6C47E', '#B8CF8E', '#7FC8A9', '#5CC8D6', '#8FB3D9',
-    '#7B9CF0', '#A78BFA', '#C9A7E8', '#F49AC2', '#E76F51', '#EF6B6B', '#4ADE80', '#9A9FA8'];
+  FG.CAT_COLORS = ['#F2707F', '#F59A4F', '#F2C94C', '#E0A93E', '#A3CB5E', '#4FC493', '#3EC3D6', '#6FA2DD',
+    '#6F8FF0', '#9F82FA', '#B88BE6', '#F57DB2', '#E8653F', '#EE5A5A', '#3DD674', '#9A9FA8'];
+  // Bảng màu cũ (nhạt) -> bảng màu mới (đậm hơn): danh mục tự tạo đã lưu màu cũ vẫn hiện màu mới
+  const OLD_COLORS = { '#F08A97': '#F2707F', '#8FB3D9': '#6FA2DD', '#C9A7E8': '#B88BE6', '#D9C7A8': '#D6A56E', '#E9E2D6': '#E6D6B8', '#9FD3D0': '#5CCBC4', '#E8B4A0': '#EE9A7C', '#B8CF8E': '#A3CB5E', '#E0BE74': '#EDB548', '#7FC8A9': '#4FC493', '#E9C46A': '#F2C94C', '#F49AC2': '#F57DB2', '#A78BFA': '#9F82FA', '#F4A261': '#F59A4F', '#E6C47E': '#E0A93E', '#5CC8D6': '#3EC3D6', '#7B9CF0': '#6F8FF0', '#E76F51': '#E8653F', '#EF6B6B': '#EE5A5A', '#4ADE80': '#3DD674' };
 
   // Danh sách chọn = danh mục có sẵn (bỏ mục "Khác", người dùng tự tạo danh mục riêng) + danh mục tự tạo.
   // "Khác" và danh mục tự tạo đã xóa vẫn tra được tên, để giao dịch cũ hiện đúng.
@@ -116,7 +118,7 @@ window.FG = window.FG || {};
   let catIndex = {};
   FG.customCategories = [];
   FG.setCustomCategories = (list) => {
-    FG.customCategories = Array.isArray(list) ? list : [];
+    FG.customCategories = (Array.isArray(list) ? list : []).map((c) => (OLD_COLORS[c.color] ? Object.assign({}, c, { color: OLD_COLORS[c.color] }) : c));
     ['expense', 'income'].forEach((type) => {
       const base = BUILTIN[type];
       const mine = FG.customCategories.filter((c) => c.type === type && !c.hidden);
