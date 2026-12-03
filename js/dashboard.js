@@ -237,14 +237,22 @@
           ? `Biểu đồ tròn khoản ${word} theo danh mục: ` + cats.map((c) => `${c.cat.name} ${Math.round(c.share * 100)}%`).join(', ')
           : `Chưa có khoản ${word} nào`
       );
-      legend.innerHTML = cats.length
-        ? cats
-            .map((c, i) => {
-              const pc = c.share * 100;
-              return `<li data-i="${i}"><i style="background:${c.cat.color}"></i><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${pc < 1 ? '<1' : Math.round(pc)}%</span></li>`;
-            })
-            .join('')
-        : `<li class="empty">Chưa có khoản ${word} nào trong ${monthName(month).toLowerCase()}.</li>`;
+      // Từ 3 danh mục trở lên mới vẽ vòng tròn; ít hơn thì thanh ngang; trống thì chỉ một dòng chữ
+      const ring = cats.length >= 3;
+      fig.hidden = !ring;
+      legend.classList.toggle('is-bars', cats.length > 0 && !ring);
+      const pctTxt = (c) => (c.share * 100 < 1 ? '<1' : Math.round(c.share * 100)) + '%';
+      legend.innerHTML = !cats.length
+        ? `<li class="empty">Chưa có khoản ${word} nào trong ${monthName(month).toLowerCase()}.</li>`
+        : ring
+          ? cats
+              .map((c, i) => `<li data-i="${i}"><i style="background:${c.cat.color}"></i><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${pctTxt(c)}</span></li>`)
+              .join('')
+          : cats
+              .map(
+                (c) => `<li><span class="nm">${FG.esc(c.cat.name)}</span><span class="amt num">${num(c.amount)} đ</span><span class="pct num">${pctTxt(c)}</span><span class="bar" aria-hidden="true"><i style="width:${(c.share * 100).toFixed(1)}%;background:${c.cat.color}"></i></span></li>`
+              )
+              .join('');
       focus(-1);
     }
 
