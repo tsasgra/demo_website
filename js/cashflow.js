@@ -1,6 +1,8 @@
 // Bộ máy dự báo dòng tiền (bản chạy trên trình duyệt, khớp với services/cashflowEngine.js của Backend).
 // Cộng dồn thu nhập, chi cố định, chi sinh hoạt mỗi ngày và các kỳ trả góp vào dòng thời gian 30–60 ngày tới,
 // rồi so với "mức tối thiểu muốn giữ" để biết ngày nào có nguy cơ âm tiền.
+// Theo kiến trúc, Backend là nguồn chính xác (GET /forecast, POST /checks). Bản này chỉ dùng để
+// xem trước khi dữ liệu chưa lưu (onboarding, lịch trả của món đang sửa) và làm mock khi USE_MOCK = true.
 window.FG = window.FG || {};
 (function (FG) {
   const VARIABLE = ['food', 'transport', 'shopping', 'entertainment', 'health', 'other-expense'];

@@ -8,7 +8,17 @@
 //   GET  /debts, POST /debts, PUT|DELETE /debts/:id, POST /debts/:id/pay { account } -> { debt, transaction }
 //   GET  /goals, POST /goals, PUT|DELETE /goals/:id, POST /goals/:id/deposit { amount }
 //   GET  /cooldowns, POST /cooldowns, PUT /cooldowns/:id
-//   POST /ai/bnpl | /ai/debts | /ai/receipt  (multipart: image, type) -> xem mock/extract-*.json
+//   POST /ai/bnpl | /ai/debts | /ai/receipt  (multipart: image, type) -> JSON nháp, xem mock/extract-*.json
+//   GET  /forecast?days=30                                 -> dự báo số dư (Cashflow Engine), cùng dạng FG.cashflow.forecast
+//   POST /checks { item, days: 60 }                        -> kết quả kiểm tra giỏ trả góp, xem FG.risk.check:
+//        { item, status, start, buffer, daily, payday, focus, base, buy, causes, dues, plan, signals, nudge: { text, source } }
+//
+// Luồng theo kiến trúc:
+//   - Mọi request đi qua API Router với JWT của Supabase Auth (FG.api gắn header Authorization).
+//   - Gemini chỉ đọc ảnh và trả JSON nháp; giao diện luôn cho người dùng duyệt/sửa rồi mới lưu hoặc kiểm tra.
+//   - Kết luận an toàn / cần chú ý / nguy cơ do engine tính; Gemini Nudge chỉ viết lời nhắc, lỗi thì dùng câu mặc định.
+//   - /checks không lưu gì. Lựa chọn của người dùng mới được lưu: hoãn 48h -> /cooldowns, hũ -> /goals, chốt đơn -> /debts.
+//   - Số dư = số dư đầu kỳ + tổng giao dịch theo ví (tiền mặt, ngân hàng, ví điện tử); không lưu cột số dư riêng.
 window.FG = window.FG || {};
 (function (FG) {
   const K = {
@@ -407,6 +417,140 @@ window.FG = window.FG || {};
       const data = await res.json();
       if (kind === 'receipt') return data[(fields && fields.type) || 'expense'];
       return data;
+    },
+  };
+
+  // ---------- Kiểm tra rủi ro: Cashflow Engine + Anomaly Engine -> Hợp nhất rủi ro -> Gemini Nudge ----------
+  // Kết luận (status) luôn do engine tính theo công thức cố định. Gemini chỉ viết lời nhắc;
+  // Backend lỗi hoặc không trả lời nhắc thì giao diện dùng câu mặc định (fallbackNudge).
+  const RISK_DAYS = 60;
+  const FLEX = [
+    { id: 'food', label: 'Ăn uống, trà sữa, cà phê' },
+    { id: 'entertainment', label: 'Giải trí, đi chơi' },
+    { id: 'shopping', label: 'Mua sắm lặt vặt' },
+    { id: 'transport', label: 'Xe ôm công nghệ' },
+  ];
+  const short = (d) => FG.date.short(d);
+  const vnd = (v) => (v < 0 ? '−' : '') + FG.fmt.num(Math.abs(v)) + ' đ';
+
+  // Dữ liệu đầu vào cho engine (Backend đọc từ Supabase: profiles, transactions, debts, goals)
+  async function engineInput() {
+    const [txs, goals, profile, debts] = await Promise.all([FG.tx.list(), FG.goals.list(), FG.profile.get(), FG.debts.list()]);
+    return { txs, goals, profile, debts, start: FG.calc.available(FG.auth.currentUser(), txs, goals) };
+  }
+
+  // Kế hoạch bù đắp: bớt bao nhiêu chi sinh hoạt mỗi ngày, đến ngày nào, để số dư không xuống dưới mức tối thiểu
+  function compensation(fc, buffer, txs) {
+    let perDay = 0;
+    let until = null;
+    fc.series.forEach((s, i) => {
+      if (i === 0 || s.balance >= buffer) return;
+      perDay = Math.max(perDay, (buffer - s.balance) / i);
+      until = s.date;
+    });
+    if (!until) return null;
+    perDay = Math.ceil(perDay / 1000) * 1000;
+    // chia cho các nhóm chi linh hoạt theo mức chi 30 ngày qua (mỗi nhóm bớt tối đa một nửa)
+    const from = FG.date.addDays(FG.date.today(), -30);
+    const avg = FLEX.map((v) => ({
+      ...v,
+      daily: txs.filter((t) => t.type === 'expense' && t.category === v.id && t.date > from).reduce((a, t) => a + t.amount, 0) / 30,
+    })).filter((v) => v.daily >= 1000);
+    const pool = avg.reduce((a, v) => a + v.daily, 0);
+    let left = perDay;
+    const cuts = avg
+      .sort((a, b) => b.daily - a.daily)
+      .map((v) => {
+        const c = Math.min(Math.ceil((perDay * v.daily) / (pool || 1) / 1000) * 1000, Math.floor(v.daily / 2 / 1000) * 1000, left);
+        left -= c;
+        return { id: v.id, label: v.label, now: Math.round(v.daily / 1000) * 1000, cut: c };
+      })
+      .filter((c) => c.cut > 0);
+    if (left > 0 && cuts.length) cuts[0].cut += left;
+    return { perDay, until, cuts, hard: !!pool && perDay > pool / 2 };
+  }
+
+  // Anomaly Engine (giai đoạn 2, bản mock): tín hiệu chi tiêu bất thường, chỉ dùng để viết lời nhắc
+  function signals(txs, debts) {
+    const out = [];
+    const today = FG.date.today();
+    const flex = (from, to) => txs.filter((t) => t.type === 'expense' && FLEX.some((f) => f.id === t.category) && t.date > from && t.date <= to).reduce((a, t) => a + t.amount, 0);
+    const last7 = flex(FG.date.addDays(today, -7), today) / 7;
+    const prev = flex(FG.date.addDays(today, -37), FG.date.addDays(today, -7)) / 30;
+    if (prev > 0 && last7 >= prev * 1.5) out.push({ kind: 'spending-spike', ratio: Math.round((last7 / prev) * 10) / 10 });
+    const running = debts.filter((d) => FG.cashflow.nextDue(d)).length;
+    if (running >= 2) out.push({ kind: 'stacking', count: running + 1 });
+    return out;
+  }
+
+  function signalText(s) {
+    if (s.kind === 'spending-spike') return `7 ngày qua bạn chi sinh hoạt gấp ${String(s.ratio).replace('.', ',')} lần mức thường ngày.`;
+    if (s.kind === 'stacking') return `Nếu mua, bạn sẽ trả cùng lúc ${s.count} khoản trả góp.`;
+    return '';
+  }
+
+  // Lời nhắc mặc định, dùng khi Gemini lỗi hoặc chậm (và làm bản mock cho Gemini Nudge)
+  function fallbackNudge(r) {
+    const name = r.item && r.item.name ? r.item.name : 'món này';
+    const extra = (r.signals || []).map(signalText).filter(Boolean)[0];
+    let text;
+    if (r.status === 'danger') text = `Khoan chốt ${name}. Ngày ${short(r.focus.date)} các khoản dồn vào cùng lúc, chờ 48 giờ hoặc gom tiền vào hũ sẽ an toàn hơn.`;
+    else if (r.status === 'warning') text = `Mua ${name} vẫn được, nhưng quanh ngày ${short(r.focus.date)} bạn gần như không còn tiền dự phòng. Thử chờ 48 giờ rồi quyết.`;
+    else text = `Dòng tiền đủ cho ${name}. FinGuard sẽ nhắc trước mỗi kỳ trả để bạn không trễ hạn.`;
+    return { text: extra ? text + ' ' + extra : text, source: 'fallback' };
+  }
+
+  FG.risk = {
+    DAYS: RISK_DAYS,
+    fallbackNudge,
+    signalText,
+
+    // Dự báo số dư N ngày tới với dữ liệu đã lưu (Tổng quan, trang Kiểm tra)
+    async forecast(days) {
+      if (!mock()) return FG.api.get('/forecast?days=' + (days || 30));
+      const d = await engineInput();
+      return Object.assign({ start: d.start }, FG.cashflow.forecast({ start: d.start, profile: d.profile, debts: d.debts, days: days || 30, txs: d.txs }));
+    },
+
+    // Kiểm tra một giỏ trả góp đã được người dùng duyệt. Chưa lưu gì; lưu khi người dùng chọn hành động.
+    async check(item) {
+      const body = { item: { name: item.name, platform: item.platform, merchant: item.merchant || '', amount: item.amount, count: item.count, firstDue: item.firstDue, total: item.total }, days: RISK_DAYS };
+      let r;
+      if (!mock()) r = await FG.api.post('/checks', body);
+      else {
+        const d = await engineInput();
+        const extra = { item: item.name, platform: item.platform, amount: item.amount, count: item.count, firstDue: item.firstDue };
+        const base = FG.cashflow.forecast({ start: d.start, profile: d.profile, debts: d.debts, days: RISK_DAYS, txs: d.txs });
+        const buy = FG.cashflow.forecast({ start: d.start, profile: d.profile, debts: d.debts, days: RISK_DAYS, txs: d.txs, extra });
+        const status = buy.status;
+        const focus = status === 'danger' ? buy.firstNegative : status === 'warning' ? buy.firstBelow : buy.min;
+        const buffer = d.profile.buffer || 0;
+        let plan = status === 'safe' ? null : compensation(buy, buffer, d.txs);
+        if (plan) {
+          const after = FG.cashflow.forecast({ start: d.start, profile: { ...d.profile, plan: { perDay: plan.perDay, until: plan.until } }, debts: d.debts, days: RISK_DAYS, txs: d.txs, extra });
+          plan = { ...plan, after: { min: after.min } };
+        }
+        r = {
+          item: body.item,
+          status,
+          start: d.start,
+          buffer,
+          daily: buy.daily,
+          payday: d.profile.payday,
+          focus: { date: focus.date, balance: focus.balance },
+          base: { status: base.status, series: base.series, firstNegative: base.firstNegative },
+          buy: { status: buy.status, series: buy.series, min: buy.min },
+          causes: status === 'safe' ? [] : FG.cashflow.causes(buy, focus.date, 3),
+          dues: FG.cashflow.dues({ ...extra, paid: 0 }).map((x) => ({ index: x.index, total: x.total, date: x.date, amount: x.amount })),
+          plan,
+          signals: signals(d.txs, d.debts),
+        };
+        await wait(500); // Gemini Nudge
+        r.nudge = fallbackNudge(r);
+        r.nudge.source = 'gemini';
+      }
+      if (!r.nudge || !r.nudge.text) r.nudge = fallbackNudge(r);
+      return r;
     },
   };
 

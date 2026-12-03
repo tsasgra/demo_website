@@ -164,10 +164,9 @@
 
   // ---------- Bối cảnh bên phải ----------
   async function renderContext() {
-    const [txs, goals, profile, debts, cools] = await Promise.all([FG.tx.list(), FG.goals.list(), FG.profile.get(), FG.debts.list(), FG.cooldowns.list()]);
+    const [txs, goals, debts, cools, fc] = await Promise.all([FG.tx.list(), FG.goals.list(), FG.debts.list(), FG.cooldowns.list(), FG.risk.forecast(30)]);
     const reserved = FG.calc.reserved(goals);
     const start = FG.calc.available(user, txs, goals);
-    const fc = FG.cashflow.forecast({ start, profile, debts, days: 30, txs });
     const active = debts.filter((d) => FG.cashflow.nextDue(d));
     const perMonth = active.reduce((a, d) => a + d.amount, 0);
     const waiting = cools.filter((c) => c.status === 'waiting').length;

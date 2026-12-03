@@ -1,4 +1,6 @@
-// Trang Kết quả kiểm tra: dự báo 60 ngày nếu mua / nếu không mua, lý do, và 3 hướng xử lý
+// Trang Kết quả kiểm tra: gửi giỏ hàng đã duyệt lên POST /checks (Cashflow + Anomaly Engine -> Hợp nhất rủi ro -> Gemini Nudge),
+// hiển thị kết luận, biểu đồ 60 ngày nếu mua / nếu không mua, lời nhắc và 3 hướng xử lý.
+// Trang này không tự tính kết luận; chỉ lưu khi người dùng chọn: hoãn 48h, lập hũ, hoặc chốt đơn.
 (function (FG) {
   const user = FG.requireAuth();
   if (!user) return;
@@ -7,13 +9,6 @@
   const $ = (id) => document.getElementById(id);
   const num = FG.fmt.num;
   const money = (v) => (v < 0 ? '−' : '') + num(Math.abs(v)) + ' đ';
-  const DAYS = 60;
-  const VARIABLE = [
-    { id: 'food', label: 'Ăn uống, trà sữa, cà phê' },
-    { id: 'entertainment', label: 'Giải trí, đi chơi' },
-    { id: 'shopping', label: 'Mua sắm lặt vặt' },
-    { id: 'transport', label: 'Xe ôm công nghệ' },
-  ];
   $('backLink').innerHTML = FG.icon('chevL', 16) + 'Kiểm tra món khác';
   $('emptyBtn').innerHTML = FG.icon('shield', 18) + 'Kiểm tra giỏ hàng';
 
@@ -23,58 +18,26 @@
     return;
   }
   const it = chk.item;
-  const extra = { item: it.name, platform: it.platform, amount: it.amount, count: it.count, firstDue: it.firstDue };
-  let ctx = null;
-
-  // Kế hoạch bù đắp: bớt bao nhiêu mỗi ngày, đến ngày nào, để số dư không xuống dưới mức tối thiểu
-  function compensation(fc, buffer) {
-    let perDay = 0;
-    let until = null;
-    fc.series.forEach((s, i) => {
-      if (i === 0 || s.balance >= buffer) return;
-      perDay = Math.max(perDay, (buffer - s.balance) / i);
-      until = s.date;
-    });
-    if (!until) return null;
-    perDay = Math.ceil(perDay / 1000) * 1000;
-    // chia cho các nhóm chi linh hoạt theo mức chi 30 ngày qua (mỗi nhóm bớt tối đa một nửa)
-    const from = FG.date.addDays(FG.date.today(), -30);
-    const avg = VARIABLE.map((v) => ({
-      ...v,
-      daily: ctx.txs.filter((t) => t.type === 'expense' && t.category === v.id && t.date > from).reduce((a, t) => a + t.amount, 0) / 30,
-    })).filter((v) => v.daily >= 1000);
-    const pool = avg.reduce((a, v) => a + v.daily, 0);
-    let left = perDay;
-    const cuts = avg
-      .sort((a, b) => b.daily - a.daily)
-      .map((v) => {
-        const c = Math.min(Math.ceil(((perDay * v.daily) / (pool || 1)) / 1000) * 1000, Math.floor(v.daily / 2 / 1000) * 1000, left);
-        left -= c;
-        return { id: v.id, label: v.label, now: Math.round(v.daily / 1000) * 1000, cut: c };
-      })
-      .filter((c) => c.cut > 0);
-    if (left > 0 && cuts.length) cuts[0].cut += left;
-    return { perDay, until, cuts, hard: pool && perDay > pool / 2 };
-  }
+  let r = null;
 
   function render() {
-    const { start, profile, debts, txs } = ctx;
-    const buffer = profile.buffer || 0;
-    const base = FG.cashflow.forecast({ start, profile, debts, days: DAYS, txs });
-    const buy = FG.cashflow.forecast({ start, profile, debts, days: DAYS, txs, extra });
-    const st = buy.status;
-    const focus = st === 'danger' ? buy.firstNegative : st === 'warning' ? buy.firstBelow : buy.min;
+    const st = r.status;
+    const focus = r.focus;
+    const buffer = r.buffer || 0;
     const S = FG.STATUS[st];
-    const verdict = $('verdict');
-    verdict.className = 'verdict ' + S.cls;
+    $('verdict').className = 'verdict ' + S.cls;
 
-    // Kết luận
+    // Kết luận (do engine tính)
     $('vdTop').innerHTML = `${FG.statusPill(st)}<span>${FG.esc(it.name)}, ${FG.esc(it.platform)} ${it.count} × ${num(it.amount)} đ</span>`;
     const d = FG.date.short(focus.date);
     if (st === 'danger') {
       $('vdTitle').innerHTML = `Nếu chốt đơn này, ngày ${d} bạn sẽ bị âm`;
       $('vdNum').innerHTML = `−${num(-focus.balance)}<span>đ</span>`;
-      $('vdSub').textContent = base.status === 'danger' ? `Kể cả không mua, ngày ${FG.date.short(base.firstNegative.date)} bạn đã có nguy cơ âm tiền. Món này làm tình hình nặng hơn.` : `Nếu không mua, ngày đó bạn vẫn còn ${money(base.series.find((s) => s.date === focus.date).balance)}.`;
+      const same = r.base.series.find((s) => s.date === focus.date);
+      $('vdSub').textContent =
+        r.base.status === 'danger' && r.base.firstNegative
+          ? `Kể cả không mua, ngày ${FG.date.short(r.base.firstNegative.date)} bạn đã có nguy cơ âm tiền. Món này làm tình hình nặng hơn.`
+          : `Nếu không mua, ngày đó bạn vẫn còn ${money(same ? same.balance : 0)}.`;
     } else if (st === 'warning') {
       $('vdTitle').innerHTML = `Nếu chốt đơn này, ngày ${d} số dư chỉ còn`;
       $('vdNum').innerHTML = `${num(focus.balance)}<span>đ</span>`;
@@ -84,7 +47,7 @@
       $('vdNum').innerHTML = `${num(focus.balance)}<span>đ</span>`;
       $('vdSub').textContent = `Vào ngày ${d}, vẫn trên mức tối thiểu ${money(buffer)} bạn muốn giữ lại.`;
     }
-    const causes = st === 'safe' ? [] : FG.cashflow.causes(buy, focus.date, 3);
+    const causes = r.causes || [];
     $('vdCauses').hidden = !causes.length;
     $('vdCauses').innerHTML = causes.length
       ? `<span class="vd-c-h">${FG.icon('calendar', 16)}Trùng lịch quanh ngày ${d}</span><ul>${causes
@@ -92,29 +55,33 @@
           .join('')}</ul>`
       : '';
 
+    // Lời nhắc (Gemini Nudge, hoặc câu mặc định nếu Gemini lỗi)
+    $('vdNudge').hidden = false;
+    $('vdNudge').innerHTML = `${FG.icon('spark', 16)}<span>${FG.esc(r.nudge.text)}</span>`;
+    $('vdNudge').title = r.nudge.source === 'fallback' ? 'Lời nhắc mặc định' : 'Lời nhắc do Gemini viết';
+
     // Biểu đồ
     const cls = st === 'danger' ? 'is-danger' : st === 'warning' ? 'is-warn' : 'is-safe';
     $('legend').innerHTML = `<li class="${cls}"><i></i>Nếu mua</li><li class="is-base"><i></i>Nếu không mua</li>${buffer ? '<li class="is-buf"><i></i>Dưới mức tối thiểu</li>' : ''}`;
-    $('chartSub').textContent = `Tính từ số dư khả dụng hôm nay ${money(start)}, cộng thu nhập ngày ${profile.payday} hàng tháng, trừ chi cố định, trả góp và khoảng ${num(buy.daily)} đ chi sinh hoạt mỗi ngày.`;
+    $('chartSub').textContent = `Tính từ số dư khả dụng hôm nay ${money(r.start)}, cộng thu nhập ngày ${r.payday} hàng tháng, trừ chi cố định, trả góp và khoảng ${num(r.daily)} đ chi sinh hoạt mỗi ngày.`;
     $('chart').classList.remove('is-danger', 'is-warn', 'is-safe');
     $('chart').classList.add(cls);
     chart.draw({
       lines: [
-        { series: buy.series, cls: 'fc-main', label: 'Nếu mua' },
-        { series: base.series, cls: 'fc-base', label: 'Nếu không mua' },
+        { series: r.buy.series, cls: 'fc-main', label: 'Nếu mua' },
+        { series: r.base.series, cls: 'fc-base', label: 'Nếu không mua' },
       ],
       buffer,
       mark: st === 'safe' ? null : { date: focus.date, label: `${d}: ${focus.balance < 0 ? '−' : ''}${FG.fmt.short(Math.abs(focus.balance))}` },
     });
 
     // Thẻ món hàng + lịch trả
-    const dues = FG.cashflow.dues({ ...extra, paid: 0 });
     $('itemCard').innerHTML = `
       ${chk.image ? `<img src="${chk.image}" alt="Ảnh giỏ hàng">` : `<span class="ic-ph">${FG.icon('cart', 26)}</span>`}
       <div class="ic-main">
         <b>${FG.esc(it.name)}</b>
         <span>${FG.esc(it.platform)}${it.merchant ? ', ' + FG.esc(it.merchant) : ''}. Giá ${num(it.total)} đ, trả ${it.count} kỳ.</span>
-        <ol class="ic-dues">${dues.map((x) => `<li><span>Kỳ ${x.index}</span><b class="num">${num(x.amount)} đ</b><small>${FG.date.short(x.date)}</small></li>`).join('')}</ol>
+        <ol class="ic-dues">${r.dues.map((x) => `<li><span>Kỳ ${x.index}</span><b class="num">${num(x.amount)} đ</b><small>${FG.date.short(x.date)}</small></li>`).join('')}</ol>
       </div>
       <a class="link" href="guard.html" id="editItem">Sửa</a>`;
     $('editItem').addEventListener('click', (e) => {
@@ -124,9 +91,7 @@
     });
 
     // Các hướng xử lý
-    const plan = compensation(buy, buffer);
-    ctx.plan = plan;
-    ctx.buy = buy;
+    const plan = r.plan;
     const jarDays = 30;
     const perDayJar = Math.ceil(it.total / jarDays / 1000) * 1000;
     const acts = [
@@ -156,7 +121,7 @@
     if (chk.cooldownId) $('acts').insertAdjacentHTML('afterbegin', `<p class="act-note">${FG.icon('clock', 15)}Món này vừa hết 48 giờ chờ. Quyết định của bạn sẽ được ghi lại.</p>`);
   }
 
-  // ---------- Hành động ----------
+  // ---------- Hành động: chỉ lúc này mới lưu ----------
   const done = (msg, href) => {
     FG.check.clear();
     sessionStorage.setItem('fg_flash', msg);
@@ -181,7 +146,7 @@
       return done(`Đã lập hũ "${it.name}". Mỗi ngày để riêng một ít, đủ tiền thì mua thẳng.`, 'goals.html#jars');
     }
     if (act === 'buy') {
-      if (ctx.buy.status === 'safe' || !ctx.plan) return buy(null);
+      if (r.status === 'safe' || !r.plan) return buy(null);
       openPlan();
     }
   });
@@ -194,16 +159,15 @@
   }
 
   function openPlan() {
-    const p = ctx.plan;
+    const p = r.plan;
     const box = $('plan');
-    const after = FG.cashflow.forecast({ start: ctx.start, profile: { ...ctx.profile, plan: { perDay: p.perDay, until: p.until } }, debts: ctx.debts, days: DAYS, txs: ctx.txs, extra });
     box.hidden = false;
     box.innerHTML = `
       <h3 id="planTitle">Kế hoạch bù đắp dòng tiền</h3>
-      <p>Để số dư không xuống dưới ${money(ctx.profile.buffer || 0)}, từ mai đến <b>${FG.date.short(p.until)}</b> bạn cần bớt khoảng <b class="num">${num(p.perDay)} đ</b> mỗi ngày:</p>
+      <p>Để số dư không xuống dưới ${money(r.buffer || 0)}, từ mai đến <b>${FG.date.short(p.until)}</b> bạn cần bớt khoảng <b class="num">${num(p.perDay)} đ</b> mỗi ngày:</p>
       <ul class="cuts">${p.cuts.map((c) => `<li><span>${c.label}<small>Đang chi khoảng ${num(c.now)} đ/ngày</small></span><b class="num">−${num(c.cut)} đ/ngày</b></li>`).join('')}</ul>
       ${p.hard ? `<p class="plan-warn">${FG.icon('alert', 16)}Mức cắt này hơn một nửa chi sinh hoạt hằng ngày của bạn, khó giữ trong thời gian dài.</p>` : ''}
-      <p class="plan-after">Nếu giữ đúng kế hoạch, số dư thấp nhất là <b class="num">${money(after.min.balance)}</b> vào ngày ${FG.date.short(after.min.date)}.</p>
+      ${p.after ? `<p class="plan-after">Nếu giữ đúng kế hoạch, số dư thấp nhất là <b class="num">${money(p.after.min.balance)}</b> vào ngày ${FG.date.short(p.after.min.date)}.</p>` : ''}
       <div class="plan-foot">
         <button class="btn btn-ghost" type="button" id="planCancel">Để tôi nghĩ thêm</button>
         <button class="btn btn-primary" type="button" id="planOk">Vẫn mua và áp dụng kế hoạch</button>
@@ -220,14 +184,24 @@
     };
   }
 
-  // ---------- Khởi động ----------
+  // ---------- Khởi động: gọi engine ----------
   const chart = FG.charts.forecast($('chart'), $('tip'));
-  async function init() {
-    const [txs, goals, profile, debts] = await Promise.all([FG.tx.list(), FG.goals.list(), FG.profile.get(), FG.debts.list()]);
-    ctx = { txs, goals, profile, debts, start: FG.calc.available(user, txs, goals) };
+  async function run() {
+    $('loading').hidden = false;
+    $('loadErr').hidden = true;
+    try {
+      r = await FG.risk.check(it);
+    } catch (err) {
+      $('loading').hidden = true;
+      $('loadErr').hidden = false;
+      $('loadErrMsg').textContent = err.message || 'Chưa kiểm tra được. Thử lại sau ít phút.';
+      return;
+    }
+    $('loading').hidden = true;
     $('res').hidden = false;
     document.title = it.name + ' · Kết quả kiểm tra · FinGuard';
     render();
   }
-  init();
+  $('retry').addEventListener('click', run);
+  run();
 })(window.FG);

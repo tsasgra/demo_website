@@ -22,6 +22,14 @@
       <a class="btn btn-primary btn-lg" href="guard.html" id="emptyBtn"></a>
     </div>
 
+    <p id="loading" class="res-loading" hidden role="status">Đang tính số dư 60 ngày tới nếu chốt đơn…</p>
+
+    <div id="loadErr" hidden class="panel res-empty" role="alert">
+      <h1>Chưa kiểm tra được giỏ hàng</h1>
+      <p id="loadErrMsg"></p>
+      <button class="btn btn-primary" type="button" id="retry">Thử lại</button>
+    </div>
+
     <div id="res" hidden>
       <!-- Kết luận -->
       <section class="verdict" id="verdict" aria-labelledby="vdTitle">
@@ -30,6 +38,7 @@
         <p class="vd-num num" id="vdNum"></p>
         <p class="vd-sub" id="vdSub"></p>
         <div class="vd-causes" id="vdCauses"></div>
+        <p class="vd-nudge" id="vdNudge" hidden></p>
       </section>
 
       <div class="res-grid">

@@ -409,8 +409,8 @@
   // ---------- Khởi động ----------
   async function reload(newId) {
     [txs, profile, debts, goals] = await Promise.all([FG.tx.list(), FG.profile.get(), FG.debts.list(), FG.goals.list()]);
-    const start = FG.calc.available(user, txs, goals);
-    fc = profile.onboarded ? FG.cashflow.forecast({ start, profile, debts, days: 30, txs }) : null;
+    // Dự báo lấy từ Cashflow Engine (GET /forecast), không tự tính ở trang
+    fc = profile.onboarded ? await FG.risk.forecast(30) : null;
     renderBalance();
     renderPlan();
     renderDues();
