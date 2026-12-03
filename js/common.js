@@ -110,8 +110,8 @@ window.FG = window.FG || {};
   FG.CAT_COLORS = ['#F08A97', '#F4A261', '#E9C46A', '#E6C47E', '#B8CF8E', '#7FC8A9', '#5CC8D6', '#8FB3D9',
     '#7B9CF0', '#A78BFA', '#C9A7E8', '#F49AC2', '#E76F51', '#EF6B6B', '#4ADE80', '#9A9FA8'];
 
-  // Danh mục tự tạo được chèn trước mục "Khác" của từng loại. Danh mục đã xóa thì ẩn khỏi lựa chọn
-  // nhưng vẫn tra được tên, để giao dịch cũ không bị đổi thành "Khác".
+  // Danh sách chọn = danh mục có sẵn (bỏ mục "Khác", người dùng tự tạo danh mục riêng) + danh mục tự tạo.
+  // "Khác" và danh mục tự tạo đã xóa vẫn tra được tên, để giao dịch cũ hiện đúng.
   const BUILTIN = { expense: FG.CATEGORIES.expense.slice(), income: FG.CATEGORIES.income.slice() };
   let catIndex = {};
   FG.customCategories = [];
@@ -120,7 +120,7 @@ window.FG = window.FG || {};
     ['expense', 'income'].forEach((type) => {
       const base = BUILTIN[type];
       const mine = FG.customCategories.filter((c) => c.type === type && !c.hidden);
-      FG.CATEGORIES[type].splice(0, Infinity, ...base.slice(0, -1), ...mine, base[base.length - 1]);
+      FG.CATEGORIES[type].splice(0, Infinity, ...base.slice(0, -1), ...mine);
     });
     catIndex = {};
     [...BUILTIN.expense, ...BUILTIN.income, ...FG.customCategories].forEach((c) => (catIndex[c.id] = c));

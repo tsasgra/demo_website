@@ -44,8 +44,8 @@
   // ----- Danh mục -----
   function renderCategories() {
     let cats = FG.CATEGORIES[state.type];
-    // Đang sửa một giao dịch thuộc danh mục tự tạo đã xóa: vẫn hiện danh mục đó để không bị đổi ngầm
-    if (editing && editing.type === state.type && !cats.some((c) => c.id === editing.category) && FG.cat(editing.category).custom)
+    // Đang sửa giao dịch thuộc "Khác" hoặc danh mục tự tạo đã xóa: vẫn hiện danh mục đó để không bị đổi ngầm
+    if (editing && editing.type === state.type && !cats.some((c) => c.id === editing.category))
       cats = [...cats, FG.cat(editing.category)];
     if (!cats.some((c) => c.id === state.category[state.type])) state.category[state.type] = cats[0].id;
     $('catGrid').innerHTML =

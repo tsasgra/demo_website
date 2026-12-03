@@ -41,8 +41,10 @@
     const label = { expense: 'Khoản chi', income: 'Khoản thu' };
     let html = '<option value="all">Mọi danh mục</option>';
     groups.forEach((g) => {
-      // Danh mục tự tạo đã xóa nhưng còn giao dịch thì vẫn cho lọc
-      const old = FG.customCategories.filter((c) => c.hidden && c.type === g && txs.some((t) => t.category === c.id));
+      // "Khác" và danh mục tự tạo đã xóa không còn trong danh sách chọn, nhưng còn giao dịch thì vẫn cho lọc
+      const old = [...FG.customCategories.filter((c) => c.hidden && c.type === g), FG.cat(g === 'income' ? 'other-income' : 'other-expense')].filter((c) =>
+        txs.some((t) => t.category === c.id)
+      );
       html += `<optgroup label="${label[g]}">` + [...FG.CATEGORIES[g], ...old].map((c) => `<option value="${FG.esc(c.id)}">${FG.esc(c.name)}</option>`).join('') + '</optgroup>';
     });
     $('catFilter').innerHTML = html;
