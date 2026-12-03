@@ -552,6 +552,8 @@ body.first-run .nav,body.first-run .topbar-end .btn,body.first-run .tabbar{displ
 .gd-drop-strip span{margin-right:auto}
 .btn.on-note{height:38px;border-color:var(--frame);color:var(--on-note)}
 .btn.on-note:hover{background:rgba(251,246,234,.1);border-color:var(--engrave);color:var(--on-note)}
+.btn-primary.on-note{color:var(--btn-fg);border-color:transparent}
+.btn-primary.on-note:hover{background:var(--btn-hover);border-color:transparent;color:var(--btn-fg)}
 
 .gd-read{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:center;padding:22px}
 .scan{position:relative;margin:0;border-radius:var(--r-lg);overflow:hidden;background:#fff;max-height:340px;box-shadow:0 0 0 1px var(--line-2)}

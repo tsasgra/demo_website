@@ -29,7 +29,7 @@
   const fcChart = FG.charts.forecast($('fcChart'), $('fcTip'));
   $('inBtn').innerHTML = FG.icon('arrowDown', 17) + 'Nạp / Nhận tiền';
   $('outBtn').innerHTML = FG.icon('arrowUp', 17) + 'Ghi khoản chi';
-  $('guardCta').innerHTML = `<span class="gc-ic">${FG.icon('shield', 22)}</span><span class="gc-t"><b>Sắp chốt đơn trả góp?</b><span>Chụp giỏ hàng, FinGuard cho biết 60 ngày tới bạn có bị âm tiền không.</span></span><span class="btn btn-primary">Kiểm tra giỏ hàng BNPL trước khi mua</span>`;
+  $('guardCta').innerHTML = `<span class="gc-ic">${FG.icon('shield', 22)}</span><span class="gc-t"><b>Sắp chốt đơn trả góp?</b><span>Chụp giỏ hàng, FinGuard cho biết 60 ngày tới bạn có bị âm tiền không.</span></span><span class="btn btn-ghost">Kiểm tra giỏ hàng BNPL trước khi mua</span>`;
 
   // ---------- Tờ tiền ----------
   function drawNote() {

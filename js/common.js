@@ -424,7 +424,7 @@ window.FG = window.FG || {};
       <a class="brand" href="index.html" aria-label="FinGuard, trang tổng quan"><span class="brand-mark">${FG.icon('shield', 17)}</span>FinGuard</a>
       <nav class="nav" aria-label="Điều hướng chính">${nav.map((n) => `<a href="${n.href}"${cur(n.id)}>${n.label}</a>`).join('')}</nav>
       <div class="topbar-end">
-        <a class="btn btn-primary" href="guard.html"${cur('guard')}>${FG.icon('shield', 18)}Kiểm tra trước khi mua</a>
+        <a class="btn btn-ghost" href="guard.html"${cur('guard')}>${FG.icon('shield', 18)}Kiểm tra trước khi mua</a>
         <div class="me">
           <button class="avatar" type="button" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-controls="meMenu" aria-label="Tài khoản ${FG.esc(user.name)}">${FG.esc(initials(user.name))}</button>
           <div class="me-menu" id="meMenu" hidden>
