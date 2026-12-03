@@ -805,6 +805,8 @@ button.link{background:none;border:0;cursor:pointer;white-space:nowrap}
 .sec-head .seg button{height:32px;font-size:13px;padding:0 12px}
 .dash-side{display:grid;gap:20px;align-content:start}
 .dash-side .recent{position:static}
+.dash-side .guard-cta{margin-top:0;flex-wrap:wrap}
+.dash-side .guard-cta .btn{width:100%}
 .dues .sec-head{margin-bottom:4px}
 .dues-sub{margin:0 0 4px;font-size:13.5px;color:var(--muted)}
 .dues-sub b{color:var(--text);font-weight:600}
