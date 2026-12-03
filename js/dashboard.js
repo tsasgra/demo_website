@@ -68,7 +68,7 @@
     $('balance').classList.toggle('is-negative', avail < 0);
     $('accounts').innerHTML =
       FG.ACCOUNTS.map(
-        (a) => `<div class="acc"><span class="acc-name">${FG.icon(a.icon, 15)}${a.name}</span><span class="acc-val num${b[a.id] < 0 ? ' is-negative' : ''}">${signed(b[a.id])}<small>đ</small></span></div>`
+        (a) => `<div class="acc"><dt class="acc-name">${FG.icon(a.icon, 15)}${a.name}</dt><dd class="acc-val num${b[a.id] < 0 ? ' is-negative' : ''}">${signed(b[a.id])}<small>đ</small></dd></div>`
       ).join('');
     // Tiền để riêng trong hũ: một dòng nhạt dưới số dư, không xếp ngang hàng với các nguồn tiền
     const jar = $('balJar');

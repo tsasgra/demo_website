@@ -187,11 +187,11 @@ dialog.modal p b{color:var(--text);font-weight:600}
 .balance.is-negative .val{color:#FFB3A5}
 .note-sub{margin:14px 0 0;font-size:14px;color:var(--on-note-muted)}
 .note-sub strong{color:var(--on-note);font-weight:600}
-.accounts{position:relative;margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--frame);margin-left:-40px;margin-right:-40px;background:var(--strip)}
+.accounts{position:relative;margin-top:auto;margin-bottom:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--frame);margin-left:-40px;margin-right:-40px;background:var(--strip)}
 .acc{padding:16px 40px 20px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .acc + .acc{border-left:1px solid var(--frame)}
 .acc-name{font-size:13px;color:var(--on-note-muted);display:flex;align-items:center;gap:8px}
-.acc-val{font-family:var(--display);font-weight:700;font-size:28px;line-height:1.1;letter-spacing:.01em}
+.acc-val{margin:0;font-family:var(--display);font-weight:700;font-size:28px;line-height:1.1;letter-spacing:.01em}
 .acc-val small{font-size:17px;opacity:.8;margin-left:3px}
 .acc-val.is-negative{color:#FFB3A5}
 
