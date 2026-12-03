@@ -202,7 +202,15 @@
 
 /* ---------- Tổng quan: dự báo ---------- */
 @media (max-width:1100px){
-  .dash-side{grid-template-columns:1fr}
+  /* Một cột: bỏ hai khung cột để xếp lại thứ tự — việc cần làm trước, biểu đồ và thống kê sau */
+  .dash-main,.dash-side{display:contents}
+  .dash-grid{grid-template-areas:"dues" "cta" "recent" "chart" "month";gap:20px}
+  .dg-dues{grid-area:dues}
+  .dg-cta{grid-area:cta}
+  .dg-recent{grid-area:recent}
+  .dg-chart{grid-area:chart;margin-top:16px}
+  .dg-month{grid-area:month}
+  .dash-main .section + .section{margin-top:8px}
 }
 @media (max-width:760px){
   .hero-top{flex-direction:column;gap:14px}

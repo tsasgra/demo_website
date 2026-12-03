@@ -42,8 +42,8 @@
     <div class="plan-bar" id="planBar" hidden></div>
 
     <div class="dash-grid">
-      <div>
-        <section class="section" aria-labelledby="chartTitle">
+      <div class="dash-main">
+        <section class="section dg-chart" aria-labelledby="chartTitle">
           <div class="sec-head">
             <h2 id="chartTitle">Số dư 30 ngày tới</h2>
             <div class="seg" role="tablist" aria-label="Khoảng thời gian">
@@ -62,7 +62,7 @@
           </div>
         </section>
 
-        <section class="section" aria-labelledby="monthTitle">
+        <section class="section dg-month" aria-labelledby="monthTitle">
           <div class="sec-head">
             <h2 id="monthTitle" aria-live="polite">Tháng này</h2>
             <div class="month-nav">
@@ -93,7 +93,7 @@
       </div>
 
       <div class="dash-side">
-        <section class="recent dues" aria-labelledby="duesTitle">
+        <section class="recent dues dg-dues" aria-labelledby="duesTitle">
           <div class="sec-head">
             <h2 id="duesTitle">Sắp đến hạn</h2>
             <a class="link" href="onboarding.html">Sửa</a>
@@ -102,9 +102,9 @@
           <ul class="due-list" id="dueList"></ul>
         </section>
 
-        <a class="guard-cta" href="guard.html" id="guardCta"></a>
+        <a class="guard-cta dg-cta" href="guard.html" id="guardCta"></a>
 
-        <aside class="recent" aria-labelledby="recentTitle">
+        <aside class="recent dg-recent" aria-labelledby="recentTitle">
           <div class="sec-head">
             <h2 id="recentTitle">Giao dịch gần đây</h2>
             <a class="link" href="transactions.html">Mở sổ giao dịch</a>
