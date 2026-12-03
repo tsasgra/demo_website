@@ -1,4 +1,4 @@
-// Trang Tổng quan: tờ tiền số dư, thống kê tháng, biểu đồ số dư 30 ngày, giao dịch gần đây, ngăn nhập nhanh
+// Trang Tổng quan: số dư khả dụng + dự báo 30 ngày, lịch trả nợ đa sàn, thống kê tháng, biểu đồ, giao dịch gần đây, ngăn nhập nhanh
 (function (FG) {
   const user = FG.requireAuth();
   if (!user) return;
@@ -20,8 +20,16 @@
   $('nextMonth').innerHTML = FG.icon('chevR', 18);
 
   let txs = [];
+  let profile = {};
+  let debts = [];
+  let goals = [];
+  let fc = null;
   let month = FG.month.current();
   const chart = FG.charts.mount($('chart'), $('tip'));
+  const fcChart = FG.charts.forecast($('fcChart'), $('fcTip'));
+  $('inBtn').innerHTML = FG.icon('arrowDown', 17) + 'Nạp / Nhận tiền';
+  $('outBtn').innerHTML = FG.icon('arrowUp', 17) + 'Ghi khoản chi';
+  $('guardCta').innerHTML = `<span class="gc-ic">${FG.icon('shield', 22)}</span><span class="gc-t"><b>Sắp chốt đơn trả góp?</b><span>Chụp giỏ hàng, FinGuard cho biết 60 ngày tới bạn có bị âm tiền không.</span></span><span class="btn btn-primary">Kiểm tra giỏ hàng BNPL trước khi mua</span>`;
 
   // ---------- Tờ tiền ----------
   function drawNote() {
@@ -53,24 +61,101 @@
 
   function renderBalance() {
     const b = FG.calc.balances(user, txs);
-    countTo($('balTotal'), shownBal, b.total, shownBal ? 600 : 1100);
-    shownBal = b.total;
-    $('balance').classList.toggle('is-negative', b.total < 0);
-    $('accounts').innerHTML = FG.ACCOUNTS.map(
-      (a) => `<div class="acc"><span class="acc-name">${FG.icon(a.icon, 15)}${a.name}</span><span class="acc-val num${b[a.id] < 0 ? ' is-negative' : ''}">${signed(b[a.id])}<small>đ</small></span></div>`
-    ).join('');
+    const reserved = FG.calc.reserved(goals);
+    const avail = b.total - reserved;
+    countTo($('balTotal'), shownBal, avail, shownBal ? 600 : 1100);
+    shownBal = avail;
+    $('balance').classList.toggle('is-negative', avail < 0);
+    $('accounts').innerHTML =
+      FG.ACCOUNTS.map(
+        (a) => `<div class="acc"><span class="acc-name">${FG.icon(a.icon, 15)}${a.name}</span><span class="acc-val num${b[a.id] < 0 ? ' is-negative' : ''}">${signed(b[a.id])}<small>đ</small></span></div>`
+      ).join('') +
+      (reserved ? `<a class="acc acc-jar" href="goals.html#jars"><span class="acc-name">${FG.icon('jar', 15)}Trong hũ, không tính</span><span class="acc-val num">−${num(reserved)}<small>đ</small></span></a>` : '');
 
-    // Dòng phụ: tháng trước dư / hụt bao nhiêu
-    const prev = FG.month.shift(FG.month.current(), -1);
-    const p = FG.calc.totals(FG.calc.inMonth(txs, prev));
+    // Dòng dự báo 30 ngày tới
     const sub = $('noteSub');
-    sub.hidden = !p.count;
-    if (p.count)
-      sub.innerHTML =
-        p.net >= 0
-          ? `${monthName(prev)} bạn dư <strong class="num">${num(p.net)} đ</strong> sau khi trừ mọi khoản chi`
-          : `${monthName(prev)} bạn chi nhiều hơn thu <strong class="num">${num(-p.net)} đ</strong>`;
+    if (!fc) {
+      sub.innerHTML = `<a href="onboarding.html">Thiết lập thu nhập và chi cố định</a> để xem dự báo 30 ngày tới.`;
+      return;
+    }
+    const low = fc.min;
+    const why = FG.cashflow
+      .causes(fc, low.date, 1)
+      .slice(0, 2)
+      .map((e) => e.label.split(',')[0])
+      .join(' và ');
+    const pill = FG.statusPill(fc.status);
+    sub.innerHTML =
+      fc.status === 'danger'
+        ? `${pill}<span>Ngày ${FG.date.short(fc.firstNegative.date)} số dư có thể xuống <strong class="num">−${num(-fc.firstNegative.balance)} đ</strong>${why ? ', vì ' + FG.esc(why) + ' dồn cùng lúc' : ''}.</span>`
+        : fc.status === 'warning'
+          ? `${pill}<span>Ngày ${FG.date.short(fc.firstBelow.date)} số dư còn <strong class="num">${num(fc.firstBelow.balance)} đ</strong>, dưới mức tối thiểu ${num(fc.buffer)} đ.</span>`
+          : `${pill}<span>30 ngày tới thấp nhất còn <strong class="num">${num(low.balance)} đ</strong> vào ngày ${FG.date.short(low.date)}${why ? ', khi ' + FG.esc(why) + ' đến hạn' : ''}.</span>`;
   }
+
+  // ---------- Kế hoạch bù đắp đang chạy ----------
+  function renderPlan() {
+    const p = profile.plan;
+    const bar = $('planBar');
+    bar.hidden = !p;
+    if (!p) return;
+    bar.innerHTML = `${FG.icon('alert', 18)}<span>Kế hoạch bù đắp${p.item ? ' cho ' + FG.esc(p.item) : ''}: bớt <b class="num">${num(p.perDay)} đ</b> chi sinh hoạt mỗi ngày đến ${FG.date.short(p.until)}${
+      p.cuts && p.cuts.length ? ' (' + p.cuts.map((c) => FG.esc(c.label.split(',')[0]).toLowerCase() + ' −' + FG.fmt.short(c.cut)).join(', ') + ')' : ''
+    }.</span><button class="link" type="button" id="endPlan">Kết thúc kế hoạch</button>`;
+    $('endPlan').addEventListener('click', async () => {
+      await FG.profile.setPlan(null);
+      await reload();
+      FG.toast('Đã kết thúc kế hoạch bù đắp');
+    });
+  }
+
+  // ---------- Lịch trả nợ sắp đến hạn ----------
+  function renderDues() {
+    const list = FG.cashflow.upcoming(profile, debts, 30);
+    const debtSum = list.filter((x) => x.kind === 'debt').reduce((a, x) => a + x.amount, 0);
+    const fixSum = list.filter((x) => x.kind === 'fixed').reduce((a, x) => a + x.amount, 0);
+    const nDebt = list.filter((x) => x.kind === 'debt').length;
+    $('duesSub').innerHTML = list.length
+      ? `30 ngày tới: ${nDebt} kỳ trả góp <b class="num">${num(debtSum)} đ</b>${fixSum ? `, chi cố định <b class="num">${num(fixSum)} đ</b>` : ''}.`
+      : '';
+    const today = FG.date.today();
+    $('dueList').innerHTML = list.length
+      ? list
+          .slice(0, 8)
+          .map((x) => {
+            const d = FG.date.parse(x.date);
+            const days = Math.round((d - FG.date.parse(today)) / 864e5);
+            const when = x.overdue ? 'Quá hạn' : days === 0 ? 'Hôm nay' : days === 1 ? 'Ngày mai' : 'Còn ' + days + ' ngày';
+            return `<li class="due${x.overdue ? ' is-over' : ''}${x.kind === 'fixed' ? ' is-fixed' : ''}">
+              <span class="due-d"><b class="num">${d.getDate()}</b>th ${d.getMonth() + 1}</span>
+              <span class="due-m"><b>${FG.esc(x.label)}</b><span>${x.kind === 'debt' ? FG.esc(x.item || '') + ', kỳ ' + x.index + '/' + x.total : 'Chi cố định'}. ${when}</span></span>
+              <span class="due-a num">${num(x.amount)}</span>
+              ${x.kind === 'debt' ? `<button class="btn btn-ghost due-pay" type="button" data-pay="${FG.esc(x.debtId)}" aria-label="Đã trả ${FG.esc(x.label)} kỳ ${x.index}">Đã trả</button>` : '<span class="due-pay" aria-hidden="true"></span>'}
+            </li>`;
+          })
+          .join('')
+      : `<li class="empty">Không có khoản nào đến hạn trong 30 ngày tới. <a class="link" href="onboarding.html">Thêm khoản trả góp</a></li>`;
+  }
+  $('dueList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pay]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const { debt, transaction } = await FG.debts.pay(b.dataset.pay, 'ewallet');
+      await reload(transaction.id);
+      FG.toast(`Đã ghi trả ${debt.platform} ${num(transaction.amount)} đ từ ví điện tử`, {
+        label: 'Hoàn tác',
+        fn: async () => {
+          await FG.debts.unpay(debt.id, transaction.id);
+          await reload();
+          FG.toast('Đã bỏ lần trả vừa ghi');
+        },
+      });
+    } catch (err) {
+      FG.toast(err.message);
+      b.disabled = false;
+    }
+  });
 
   // ---------- Tháng ----------
   function renderMonth() {
@@ -99,13 +184,51 @@
       : `<li class="empty">Chưa có khoản chi nào trong ${monthName(month).toLowerCase()}.</li>`;
   }
 
-  // ---------- Biểu đồ ----------
+  // ---------- Biểu đồ: 30 ngày tới (dự báo) / 30 ngày qua ----------
+  let view = 'next';
   function renderChart() {
-    const series = FG.calc.daily(user, txs, 30);
-    const tot = series.reduce((a, d) => ({ i: a.i + d.income, e: a.e + d.expense }), { i: 0, e: 0 });
-    $('flowNote').textContent = `Thu +${num(tot.i)} đ, chi −${num(tot.e)} đ trong 30 ngày`;
-    chart.draw(series);
+    const next = view === 'next' && fc;
+    $('fcWrap').hidden = !next;
+    $('pastWrap').hidden = !!next;
+    $('chartTitle').textContent = next ? 'Số dư 30 ngày tới' : 'Số dư 30 ngày qua';
+    if (next) {
+      $('fcChart').classList.remove('is-danger', 'is-warn');
+      if (fc.status === 'danger') $('fcChart').classList.add('is-danger');
+      if (fc.status === 'warning') $('fcChart').classList.add('is-warn');
+      const mk = fc.firstNegative || fc.firstBelow;
+      $('flowNote').textContent = `Dự báo từ số dư khả dụng hôm nay, thu nhập ngày ${profile.payday} hàng tháng, chi cố định, các kỳ trả góp và khoảng ${num(fc.daily)} đ chi sinh hoạt mỗi ngày.`;
+      fcChart.draw({
+        lines: [{ series: fc.series, cls: 'fc-main', label: 'Dự báo' }],
+        buffer: fc.buffer,
+        mark: mk
+          ? { date: mk.date, label: FG.date.short(mk.date) + ': ' + (mk.balance < 0 ? '−' : '') + FG.fmt.short(Math.abs(mk.balance)) }
+          : { date: fc.min.date, label: 'Thấp nhất ' + FG.fmt.short(fc.min.balance) },
+      });
+    } else {
+      const series = FG.calc.daily(user, txs, 30);
+      const tot = series.reduce((a, d) => ({ i: a.i + d.income, e: a.e + d.expense }), { i: 0, e: 0 });
+      $('flowNote').textContent = `Thu +${num(tot.i)} đ, chi −${num(tot.e)} đ trong 30 ngày`;
+      chart.draw(series);
+    }
   }
+  const tabs = [$('tabNext'), $('tabPast')];
+  function setView(v, focus) {
+    if (v === 'next' && !fc) v = 'past';
+    view = v;
+    tabs.forEach((t) => {
+      const on = (t.id === 'tabNext') === (v === 'next');
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    renderChart();
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => setView(t.id === 'tabNext' ? 'next' : 'past')));
+  tabs[0].parentElement.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    setView(view === 'next' ? 'past' : 'next', true);
+  });
 
   // ---------- Giao dịch gần đây ----------
   function renderRecent(newId) {
@@ -285,12 +408,22 @@
 
   // ---------- Khởi động ----------
   async function reload(newId) {
-    txs = await FG.tx.list();
+    [txs, profile, debts, goals] = await Promise.all([FG.tx.list(), FG.profile.get(), FG.debts.list(), FG.goals.list()]);
+    const start = FG.calc.available(user, txs, goals);
+    fc = profile.onboarded ? FG.cashflow.forecast({ start, profile, debts, days: 30, txs }) : null;
     renderBalance();
+    renderPlan();
+    renderDues();
     renderMonth();
-    renderChart();
+    setView(view);
     renderRecent(newId);
   }
   FG.onLayout(drawNote);
-  reload();
+  reload().then(() => {
+    const flash = sessionStorage.getItem('fg_flash');
+    if (flash) {
+      sessionStorage.removeItem('fg_flash');
+      FG.toast(flash);
+    }
+  });
 })(window.FG);

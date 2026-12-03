@@ -131,7 +131,55 @@
     setAmount(Number(b.dataset.v));
     amountInput.focus();
   });
-  $('catGrid').addEventListener('change', (e) => (state.category[state.type] = e.target.value));
+  $('catGrid').addEventListener('change', (e) => {
+    state.category[state.type] = e.target.value;
+    $('catGrid').querySelectorAll('.is-ai').forEach((t) => t.classList.remove('is-ai'));
+    $('catField').classList.remove('need-pick');
+  });
+
+  // ----- Quét ảnh hóa đơn / biến động số dư bằng AI -----
+  $('scanIc').innerHTML = FG.icon('scan', 22);
+  let scanning = false;
+  FG.dropzone(
+    $('scanStrip'),
+    async (file, err) => {
+      $('scanErr').textContent = '';
+      if (err) return ($('scanErr').textContent = err.message);
+      if (scanning) return;
+      scanning = true;
+      const strip = $('scanStrip');
+      strip.classList.add('is-busy');
+      $('scanTitle').textContent = 'AI đang đọc ảnh…';
+      $('scanIc').innerHTML = '<i class="spin" aria-hidden="true"></i>';
+      try {
+        const img = await FG.image.compress(file);
+        const r = await FG.ai.extract('receipt', img.blob, { type: state.type });
+        if (!r || !r.amount) throw new Error('Không thấy số tiền trong ảnh này. Thử ảnh rõ hơn hoặc nhập tay.');
+        setAmount(r.amount);
+        if (r.note) $('note').value = r.note.slice(0, 80);
+        const ok = FG.CATEGORIES[state.type].some((c) => c.id === r.category);
+        if (ok) {
+          state.category[state.type] = r.category;
+          renderCategories();
+          const tile = $('catGrid').querySelector(`input[value="${r.category}"]`).closest('.tile');
+          tile.classList.add('is-ai');
+          FG.toast('AI đã điền sẵn. Kiểm tra lại rồi lưu.');
+        } else {
+          $('catField').classList.add('need-pick');
+          FG.toast('AI đã điền số tiền. Chọn giúp danh mục phù hợp.');
+          $('catGrid').querySelector('input').focus();
+        }
+      } catch (e) {
+        $('scanErr').textContent = e.message;
+      } finally {
+        scanning = false;
+        strip.classList.remove('is-busy');
+        $('scanTitle').textContent = 'Quét ảnh hóa đơn hoặc biến động số dư';
+        $('scanIc').innerHTML = FG.icon('scan', 22);
+      }
+    },
+    { enabled: () => !document.querySelector('dialog[open]') }
+  );
   $('accRow').addEventListener('change', (e) => (state.account = e.target.value));
   $('date').addEventListener('change', renderDateLabel);
   document.addEventListener('keydown', (e) => {
@@ -227,6 +275,9 @@
     $('date').value = FG.date.today();
     $('date').max = FG.date.addDays(FG.date.today(), 365);
     txs = await FG.tx.list();
+    // record.html?type=income|expense (nút "Nạp / Nhận tiền", "Ghi khoản chi" ở Tổng quan)
+    const qType = new URLSearchParams(location.search).get('type');
+    if (!editId && (qType === 'income' || qType === 'expense')) state.type = qType;
 
     if (editId) {
       const t = txs.find((x) => String(x.id) === editId);

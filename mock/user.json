@@ -1,0 +1,10 @@
+{
+  "token": "mock-demo",
+  "user": {
+    "id": "demo",
+    "name": "Nguyễn Văn An",
+    "email": "demo@finguard.vn",
+    "onboarded": true,
+    "opening": { "cash": 0, "bank": 0, "ewallet": 0 }
+  }
+}

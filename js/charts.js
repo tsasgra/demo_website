@@ -97,7 +97,119 @@ window.FG = window.FG || {};
     };
   }
 
+  // ---------- Biểu đồ dự báo: một hoặc hai đường số dư tương lai, vùng "dưới mức tối thiểu", điểm âm tiền ----------
+  // opts: lines: [{series, cls: 'fc-main'|'fc-base', label}], buffer, mark: {date, balance, label}
+  function renderForecast(svg, tip, o) {
+    const W = svg.clientWidth || 600;
+    const H = svg.clientHeight || 260;
+    const main = o.lines[0].series;
+    const n = main.length;
+    const pad = { l: 46, r: 14, t: 30, b: 28 };
+    const all = [];
+    o.lines.forEach((l) => l.series.forEach((s) => all.push(s.balance)));
+    if (o.buffer) all.push(o.buffer);
+    const lo = Math.min(0, ...all);
+    const hi = Math.max(...all);
+    const step = niceStep(((hi - lo) || 1e6) / 3);
+    const y0 = Math.floor(lo / step) * step;
+    let y1 = Math.ceil(hi / step) * step;
+    if (y1 === y0) y1 = y0 + step;
+    const x = (i) => pad.l + ((W - pad.l - pad.r) * i) / Math.max(1, n - 1);
+    const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - (v - y0) / (y1 - y0));
+    const base = H - pad.b;
+
+    let g = '';
+    for (let v = y0; v <= y1 + 1; v += step)
+      g += `<line class="grid-l" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${pad.l - 10}" y="${y(v) + 4}" text-anchor="end">${v ? FG.fmt.short(v) : '0'}</text>`;
+    // vùng dưới mức tối thiểu (từ mức tối thiểu xuống đáy trục)
+    if (o.buffer) g += `<rect class="fc-zone" x="${pad.l}" y="${y(o.buffer)}" width="${W - pad.l - pad.r}" height="${base - y(o.buffer)}"/><line class="fc-buf" x1="${pad.l}" x2="${W - pad.r}" y1="${y(o.buffer)}" y2="${y(o.buffer)}"/><text class="ax fc-buf-t" x="${W - pad.r}" y="${y(o.buffer) - 6}" text-anchor="end">Mức tối thiểu ${FG.fmt.short(o.buffer)}</text>`;
+    if (y0 < 0) g += `<line class="zero" x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+    const every = n > 40 ? 10 : 7;
+    for (let i = 0; i < n; i += every) {
+      const anchor = i === 0 ? 'start' : i > n - 4 ? 'end' : 'middle';
+      g += `<text class="ax" x="${x(i)}" y="${H - 6}" text-anchor="${anchor}">${i === 0 ? 'Hôm nay' : FG.date.short(main[i].date)}</text>`;
+    }
+    // đường bậc thang mềm: số dư đổi theo ngày
+    const path = (s) => {
+      let d = `M${x(0)} ${y(s[0].balance)}`;
+      for (let i = 1; i < s.length; i++) {
+        const mx = (x(i - 1) + x(i)) / 2;
+        d += ` C${mx} ${y(s[i - 1].balance)} ${mx} ${y(s[i].balance)} ${x(i)} ${y(s[i].balance)}`;
+      }
+      return d;
+    };
+    let lines = '';
+    o.lines
+      .slice()
+      .reverse()
+      .forEach((l) => (lines += `<path class="fc-line ${l.cls}" d="${path(l.series)}"/>`));
+    const m = main;
+    const area = `${path(m)} L${x(n - 1)} ${base} L${x(0)} ${base}Z`;
+    let mark = '';
+    if (o.mark) {
+      const i = m.findIndex((s) => s.date === o.mark.date);
+      if (i >= 0) {
+        const px = x(i);
+        const py = y(m[i].balance);
+        const right = px > W * 0.62;
+        mark = `<line class="ann-line" x1="${px}" x2="${px}" y1="${pad.t - 6}" y2="${base}"/><circle class="fc-dot" cx="${px}" cy="${py}" r="5.5"/><text class="ann fc-ann" x="${right ? px - 8 : px + 8}" y="${pad.t - 12}" text-anchor="${right ? 'end' : 'start'}">${FG.esc(o.mark.label)}</text>`;
+      }
+    }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<defs><linearGradient id="fgFc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      ${g}<path class="fc-area" d="${area}" fill="url(#fgFc)"/>${lines}${mark}
+      <circle cx="${x(0)}" cy="${y(m[0].balance)}" r="5" style="fill:#E9E2D6;stroke:var(--bg)" stroke-width="2"/>
+      <g class="hover" style="display:none"><line class="cross" y1="${pad.t}" y2="${base}"/>${o.lines.map((l, k) => `<circle class="hdot ${l.cls}" data-k="${k}" r="4.5"/>`).join('')}</g>`;
+
+    const hv = svg.querySelector('.hover');
+    const cross = hv.querySelector('.cross');
+    svg.onpointermove = svg.onpointerdown = (e) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(n - 1, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (n - 1))));
+      hv.style.display = '';
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      hv.querySelectorAll('.hdot').forEach((c) => {
+        const s = o.lines[c.dataset.k].series[i];
+        c.setAttribute('cx', x(i));
+        c.setAttribute('cy', y(s.balance));
+      });
+      const money = (v) => (v < 0 ? '−' : '') + FG.fmt.money(Math.abs(v));
+      const s = m[i];
+      const evs = s.events.filter((e) => e.kind !== 'living').sort((a, b) => a.amount - b.amount).slice(0, 3);
+      const others = o.lines.slice(1).map((l) => `<em class="num">${FG.esc(l.label)}: ${money(l.series[i].balance)}</em>`).join('');
+      tip.innerHTML = `<span>${FG.date.label(s.date)}</span><b class="num${s.balance < 0 ? ' is-negative' : ''}">${money(s.balance)}</b>${others}${evs
+        .map((e) => `<em class="num">${e.amount > 0 ? '+' : '−'}${FG.fmt.num(Math.abs(e.amount))} ${FG.esc(e.label)}</em>`)
+        .join('')}`;
+      tip.hidden = false;
+      tip.style.left = Math.max(110, Math.min(W - 110, x(i))) + 'px';
+      tip.style.top = Math.max(60, y(s.balance)) + 'px';
+    };
+    svg.onpointerleave = () => {
+      tip.hidden = true;
+      hv.style.display = 'none';
+    };
+  }
+
   FG.charts = {
+    forecast(svg, tip) {
+      let opts = null;
+      let w = 0;
+      new ResizeObserver(() => {
+        if (opts && svg.clientWidth !== w) {
+          w = svg.clientWidth;
+          renderForecast(svg, tip, opts);
+        }
+      }).observe(svg);
+      return {
+        draw(o) {
+          opts = o;
+          w = svg.clientWidth;
+          renderForecast(svg, tip, opts);
+        },
+      };
+    },
     // svg: phần tử <svg class="chart">, tip: khung chú thích; tự vẽ lại khi đổi cỡ
     mount(svg, tip) {
       let series = null;

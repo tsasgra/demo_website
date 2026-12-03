@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body data-page="record">
   <header class="topbar" id="topbar"></header>
@@ -44,7 +45,12 @@
         </div>
 
         <div class="e-body">
-          <fieldset class="field">
+          <div class="scan-strip" id="scanStrip" tabindex="0" role="button" aria-labelledby="scanTitle" aria-describedby="scanHint">
+            <span class="scan-ic" id="scanIc"></span>
+            <span class="scan-t"><b id="scanTitle">Quét ảnh hóa đơn hoặc biến động số dư</b><span id="scanHint">AI điền sẵn số tiền, ghi chú và gợi ý danh mục. Dán bằng <kbd>Ctrl</kbd>+<kbd>V</kbd> hoặc bấm để chọn ảnh.</span></span>
+          </div>
+          <p class="err" id="scanErr" aria-live="polite"></p>
+          <fieldset class="field" id="catField">
             <legend class="lbl">Danh mục</legend>
             <div class="tiles" id="catGrid"></div>
           </fieldset>
@@ -84,6 +90,7 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/cashflow.js"></script>
   <script src="js/store.js"></script>
   <script src="js/record.js"></script>
 </body>

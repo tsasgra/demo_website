@@ -148,7 +148,7 @@
     busy(f.querySelector('[type=submit]'), 'Đang tạo tài khoản…', async () => {
       try {
         await FG.auth.register({ name: f.elements.name.value.trim(), email: f.elements.email.value.trim(), password: f.elements.password.value, opening });
-        location.replace('index.html');
+        location.replace('onboarding.html');
       } catch (err) {
         formErr(f, err.message);
         f.elements.email.focus();

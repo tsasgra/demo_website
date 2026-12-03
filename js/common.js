@@ -19,6 +19,21 @@ window.FG = window.FG || {};
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/>',
     backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
+    jar: '<path d="M8 3h8M9 3v2.5C6.5 6.6 5 8.8 5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5c0-2.7-1.5-4.9-4-6V3"/><path d="M5 13h14"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+    scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+    spark: '<path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z"/><path d="M19 3v4M17 5h4"/>',
+    arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.7 4.3L20 15.5M20 20v-4.5h-4.5"/>',
+    installment: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h3M12.5 14.5h1.5"/>',
+    pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+    cart: '<path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
     // danh mục
     food: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17.5 21V3c-2.2 1-3.5 3.6-3.5 7.5V13h3.5"/>',
     transport: '<rect x="4" y="3.5" width="16" height="13" rx="2.5"/><path d="M4 10.5h16M8 16.5V20M16 16.5V20M8 13.5h.01M16 13.5h.01"/>',
@@ -53,6 +68,7 @@ window.FG = window.FG || {};
       { id: 'entertainment', name: 'Giải trí', icon: 'entertainment', color: '#9FD3D0' },
       { id: 'health', name: 'Sức khỏe', icon: 'health', color: '#E8B4A0' },
       { id: 'education', name: 'Học tập', icon: 'education', color: '#B8CF8E' },
+      { id: 'installment', name: 'Trả góp', icon: 'installment', color: '#E0BE74' },
       { id: 'other-expense', name: 'Khác', icon: 'other', color: '#9A9FA8' },
     ],
     income: [
@@ -74,6 +90,95 @@ window.FG = window.FG || {};
   ];
   FG.account = (id) => FG.ACCOUNTS.find((a) => a.id === id) || FG.ACCOUNTS[0];
 
+  // Các ví mua trước trả sau phổ biến
+  FG.PLATFORMS = ['SPayLater', 'MoMo Trả sau', 'Kredivo', 'Home PayLater', 'Fundiin', 'Khác'];
+  FG.statusPill = (status, text) => {
+    const s = (FG.STATUS && FG.STATUS[status]) || { label: status, cls: '' };
+    return `<span class="pill ${s.cls}"><i aria-hidden="true"></i>${FG.esc(text || s.label)}</span>`;
+  };
+
+  // ---------- Ảnh: nén trước khi gửi lên AI (cạnh dài tối đa 1280px, JPEG chất lượng 0,82) ----------
+  FG.image = {
+    compress(file, max, quality) {
+      max = max || 1280;
+      return new Promise((resolve, reject) => {
+        if (!file || !/^image\//.test(file.type)) return reject(new Error('Tệp này không phải ảnh. Chọn ảnh PNG, JPG hoặc chụp màn hình.'));
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k);
+          c.height = Math.round(img.naturalHeight * k);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((blob) => {
+            URL.revokeObjectURL(url);
+            if (!blob) return reject(new Error('Không xử lý được ảnh này.'));
+            resolve({ blob, url: URL.createObjectURL(blob), width: c.width, height: c.height, size: blob.size });
+          }, 'image/jpeg', quality || 0.82);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Không mở được ảnh này. Thử ảnh khác.'));
+        };
+        img.src = url;
+      });
+    },
+  };
+
+  // Vùng thả ảnh: bấm để chọn, kéo thả, hoặc dán (Ctrl+V) ở bất kỳ đâu trên trang
+  FG.dropzone = (el, onFile, opts) => {
+    opts = opts || {};
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.hidden = true;
+    if (opts.multiple) input.multiple = true;
+    el.appendChild(input);
+    const give = (files) => {
+      const list = Array.from(files || []).filter((f) => /^image\//.test(f.type));
+      if (!list.length) return onFile(null, new Error('Chỉ nhận ảnh (PNG, JPG). Thử chụp màn hình rồi dán vào đây.'));
+      (opts.multiple ? list : list.slice(0, 1)).forEach((f) => onFile(f));
+    };
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('button,a') && !e.target.closest('[data-pick]')) return;
+      input.click();
+    });
+    el.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === el) {
+        e.preventDefault();
+        input.click();
+      }
+    });
+    input.addEventListener('change', () => {
+      give(input.files);
+      input.value = '';
+    });
+    ['dragenter', 'dragover'].forEach((t) =>
+      el.addEventListener(t, (e) => {
+        e.preventDefault();
+        el.classList.add('is-over');
+      })
+    );
+    ['dragleave', 'drop'].forEach((t) => el.addEventListener(t, () => el.classList.remove('is-over')));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      give(e.dataTransfer.files);
+    });
+    const onPaste = (e) => {
+      if (opts.enabled && !opts.enabled()) return;
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []);
+      if (!files.length) return;
+      e.preventDefault();
+      give(files);
+    };
+    document.addEventListener('paste', onPaste);
+    return { pick: () => input.click() };
+  };
+
   // ---------- Định dạng ----------
   const nf = new Intl.NumberFormat('vi-VN');
   FG.fmt = {
@@ -87,6 +192,25 @@ window.FG = window.FG || {};
       if (a >= 1e6) return sign + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',').replace(',0', '') + 'tr';
       if (a >= 1e3) return sign + Math.round(a / 1e3) + 'k';
       return sign + a;
+    },
+  };
+  // Ô nhập tiền: tự thêm dấu chấm phân cách hàng nghìn khi gõ
+  FG.money = {
+    parse: (s) => Number(String(s == null ? '' : s).replace(/\D/g, '')) || 0,
+    set(input, v) {
+      input.value = v ? nf.format(Math.round(v)) : '';
+    },
+    bind(input, onChange) {
+      input.addEventListener('input', () => {
+        const v = FG.money.parse(input.value.slice(0, 16));
+        const pos = input.value.length - input.selectionStart;
+        FG.money.set(input, v);
+        const p = Math.max(0, input.value.length - pos);
+        try {
+          input.setSelectionRange(p, p);
+        } catch (e) {}
+        onChange && onChange(v);
+      });
     },
   };
   FG.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -217,9 +341,18 @@ window.FG = window.FG || {};
   FG.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Khung trang: thanh trên + thanh tab di động ----------
-  FG.requireAuth = () => {
+  // Chưa đăng nhập -> trang đăng nhập; chưa thiết lập tài chính -> trang Thiết lập
+  FG.requireAuth = (opts) => {
+    FG.seed && FG.seed.ensureDemo();
     const u = FG.auth.currentUser();
-    if (!u) location.replace('auth.html');
+    if (!u) {
+      location.replace('auth.html');
+      return null;
+    }
+    if (u.onboarded === false && !(opts && opts.onboarding)) {
+      location.replace('onboarding.html');
+      return null;
+    }
     return u;
   };
 
@@ -229,40 +362,47 @@ window.FG = window.FG || {};
   };
   FG.firstName = (name) => name.trim().split(/\s+/).pop();
 
-  // opts.quickAdd: nút "Ghi khoản mới" mở ngăn nhập nhanh của trang (data-open-add) thay vì chuyển trang
+  // active: dashboard | record | transactions | goals | guard | onboarding
+  // opts.quickAdd: trang có ngăn nhập nhanh riêng (tự xử lý phím N)
   FG.mountShell = (active, user, opts) => {
     opts = opts || {};
     const nav = [
-      { id: 'dashboard', href: 'index.html', label: 'Tổng quan' },
-      { id: 'record', href: 'record.html', label: 'Ghi thu chi' },
-      { id: 'transactions', href: 'transactions.html', label: 'Sổ giao dịch' },
+      { id: 'dashboard', href: 'index.html', label: 'Tổng quan', icon: 'home' },
+      { id: 'record', href: 'record.html', label: 'Ghi thu chi', icon: 'plus' },
+      { id: 'transactions', href: 'transactions.html', label: 'Sổ giao dịch', icon: 'list' },
+      { id: 'goals', href: 'goals.html', label: 'Mục tiêu', icon: 'jar' },
     ];
     const cur = (id) => (id === active ? ' aria-current="page"' : '');
-    let addBtn = '';
-    if (active !== 'record')
-      addBtn = opts.quickAdd
-        ? `<button class="btn btn-primary" type="button" data-open-add>${FG.icon('plus', 18)}Ghi khoản mới <span class="kbd" aria-hidden="true">N</span></button>`
-        : `<a class="btn btn-primary" href="record.html">${FG.icon('plus', 18)}Ghi khoản mới <span class="kbd" aria-hidden="true">N</span></a>`;
     const top = document.getElementById('topbar');
+    const isDemo = FG.config.USE_MOCK && user.id === 'demo';
     top.innerHTML = `<div class="topbar-in">
       <a class="brand" href="index.html" aria-label="FinGuard, trang tổng quan"><span class="brand-mark">${FG.icon('shield', 17)}</span>FinGuard</a>
       <nav class="nav" aria-label="Điều hướng chính">${nav.map((n) => `<a href="${n.href}"${cur(n.id)}>${n.label}</a>`).join('')}</nav>
       <div class="topbar-end">
-        ${addBtn}
+        <a class="btn btn-primary" href="guard.html"${cur('guard')}>${FG.icon('shield', 18)}Kiểm tra trước khi mua</a>
         <div class="me">
           <button class="avatar" type="button" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-controls="meMenu" aria-label="Tài khoản ${FG.esc(user.name)}">${FG.esc(initials(user.name))}</button>
           <div class="me-menu" id="meMenu" hidden>
             <div class="me-who"><b>${FG.esc(user.name)}</b><span>${FG.esc(user.email)}</span></div>
+            <a href="onboarding.html">${FG.icon('sliders', 18)}Thiết lập tài chính</a>
+            ${isDemo ? `<button type="button" id="resetDemoBtn">${FG.icon('refresh', 18)}Làm mới dữ liệu demo</button>` : ''}
             <button type="button" id="logoutBtn">${FG.icon('logout', 18)}Đăng xuất</button>
           </div>
         </div>
       </div></div>`;
+    if (isDemo)
+      top.querySelector('#resetDemoBtn').addEventListener('click', async () => {
+        const yes = await FG.confirm({ title: 'Làm mới dữ liệu demo?', body: 'Mọi giao dịch, khoản trả góp, hũ và hàng chờ của tài khoản demo sẽ quay về như lúc đầu.', ok: 'Làm mới' });
+        if (!yes) return;
+        FG.seed.resetDemo();
+        location.href = 'index.html';
+      });
     const meBtn = top.querySelector('#meBtn');
     const menu = top.querySelector('#meMenu');
     const setMenu = (open) => {
       menu.hidden = !open;
       meBtn.setAttribute('aria-expanded', open);
-      if (open) menu.querySelector('button').focus();
+      if (open) menu.querySelector('a,button').focus();
     };
     meBtn.addEventListener('click', () => setMenu(menu.hidden));
     document.addEventListener('click', (e) => {
@@ -276,17 +416,17 @@ window.FG = window.FG || {};
     });
     top.querySelector('#logoutBtn').addEventListener('click', FG.auth.logout);
 
+    // Thanh tab di động: 4 mục + nút "Kiểm tra" ở giữa
     const tab = document.getElementById('tabbar');
-    const tabAdd = opts.quickAdd
-      ? `<button class="tab-add" type="button" data-open-add aria-label="Ghi khoản mới">${FG.icon('plus', 26)}</button>`
-      : `<a class="tab-add" href="record.html" aria-label="Ghi thu chi"${cur('record')}>${FG.icon('plus', 26)}</a>`;
-    tab.innerHTML = `
-      <a href="index.html"${cur('dashboard')}>${FG.icon('home', 22)}Tổng quan</a>
-      ${tabAdd}
-      <a href="transactions.html"${cur('transactions')}>${FG.icon('list', 22)}Sổ giao dịch</a>`;
+    if (tab) {
+      const t = (n) => `<a href="${n.href}"${cur(n.id)}>${FG.icon(n.icon, 22)}<span>${n.label}</span></a>`;
+      tab.innerHTML = `${t(nav[0])}${t(nav[1])}
+        <a class="tab-add" href="guard.html"${cur('guard')}>${FG.icon('shield', 24)}<span>Kiểm tra</span></a>
+        ${t(nav[2])}${t(nav[3])}`;
+    }
 
     // Phím tắt N: ghi khoản mới (trang có ngăn nhập nhanh tự xử lý phím này)
-    if (!opts.quickAdd && active !== 'record')
+    if (!opts.quickAdd && active !== 'record' && active !== 'onboarding')
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'n' && e.key !== 'N') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;

@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body data-page="dashboard">
   <header class="topbar" id="topbar"></header>
@@ -18,19 +19,49 @@
       <p id="today"></p>
     </div>
 
-    <!-- Tờ tiền: tổng số dư và từng tài khoản -->
+    <!-- Tờ tiền: số dư khả dụng, dự báo 30 ngày, từng tài khoản -->
     <section class="note hero" aria-labelledby="balLbl">
       <svg class="note-art" id="noteArt" aria-hidden="true"></svg>
       <div class="note-body">
-        <p class="note-label" id="balLbl">Tổng số dư</p>
-        <p class="balance num" id="balance"><span class="val" id="balTotal">0</span><span class="cur">đ</span></p>
-        <p class="note-sub" id="noteSub" hidden></p>
+        <div class="hero-top">
+          <div>
+            <p class="note-label" id="balLbl">Số dư khả dụng hôm nay</p>
+            <p class="balance num" id="balance"><span class="val" id="balTotal">0</span><span class="cur">đ</span></p>
+          </div>
+          <div class="hero-act">
+            <a class="btn btn-ghost on-note" href="record.html?type=income" id="inBtn"></a>
+            <a class="btn btn-ghost on-note" href="record.html?type=expense" id="outBtn"></a>
+          </div>
+        </div>
+        <p class="note-sub fc-sub" id="noteSub"></p>
         <div class="accounts" id="accounts"></div>
       </div>
     </section>
 
+    <a class="guard-cta" href="guard.html" id="guardCta"></a>
+    <div class="plan-bar" id="planBar" hidden></div>
+
     <div class="dash-grid">
       <div>
+        <section class="section" aria-labelledby="chartTitle">
+          <div class="sec-head">
+            <h2 id="chartTitle">Số dư 30 ngày tới</h2>
+            <div class="seg" role="tablist" aria-label="Khoảng thời gian">
+              <button type="button" role="tab" id="tabNext" aria-selected="true" aria-controls="fcWrap">30 ngày tới</button>
+              <button type="button" role="tab" id="tabPast" aria-selected="false" aria-controls="pastWrap" tabindex="-1">30 ngày qua</button>
+            </div>
+          </div>
+          <p class="sec-sub" id="flowNote"></p>
+          <div class="chart-wrap" id="fcWrap" role="tabpanel" aria-labelledby="tabNext">
+            <svg class="chart fc" id="fcChart" role="img" aria-label="Biểu đồ dự báo số dư cuối mỗi ngày trong 30 ngày tới"></svg>
+            <div class="tip" id="fcTip" hidden></div>
+          </div>
+          <div class="chart-wrap" id="pastWrap" role="tabpanel" aria-labelledby="tabPast" hidden>
+            <svg class="chart" id="chart" role="img" aria-label="Biểu đồ số dư cuối mỗi ngày trong 30 ngày qua"></svg>
+            <div class="tip" id="tip" hidden></div>
+          </div>
+        </section>
+
         <section class="section" aria-labelledby="monthTitle">
           <div class="sec-head">
             <h2 id="monthTitle" aria-live="polite">Tháng này</h2>
@@ -46,26 +77,26 @@
             <ul class="legend" id="legend"></ul>
           </div>
         </section>
-
-        <section class="section" aria-labelledby="chartTitle">
-          <div class="sec-head">
-            <h2 id="chartTitle">Số dư 30 ngày qua</h2>
-          </div>
-          <p class="sec-sub num" id="flowNote"></p>
-          <div class="chart-wrap">
-            <svg class="chart" id="chart" role="img" aria-label="Biểu đồ số dư cuối mỗi ngày trong 30 ngày qua"></svg>
-            <div class="tip" id="tip" hidden></div>
-          </div>
-        </section>
       </div>
 
-      <aside class="recent" aria-labelledby="recentTitle">
-        <div class="sec-head">
-          <h2 id="recentTitle">Giao dịch gần đây</h2>
-          <a class="link" href="transactions.html">Mở sổ giao dịch</a>
-        </div>
-        <div id="recent"></div>
-      </aside>
+      <div class="dash-side">
+        <section class="recent dues" aria-labelledby="duesTitle">
+          <div class="sec-head">
+            <h2 id="duesTitle">Lịch trả nợ sắp đến hạn</h2>
+            <a class="link" href="onboarding.html">Sửa</a>
+          </div>
+          <p class="dues-sub" id="duesSub"></p>
+          <ul class="due-list" id="dueList"></ul>
+        </section>
+
+        <aside class="recent" aria-labelledby="recentTitle">
+          <div class="sec-head">
+            <h2 id="recentTitle">Giao dịch gần đây</h2>
+            <a class="link" href="transactions.html">Mở sổ giao dịch</a>
+          </div>
+          <div id="recent"></div>
+        </aside>
+      </div>
     </div>
   </main>
 
@@ -127,6 +158,7 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/cashflow.js"></script>
   <script src="js/store.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/dashboard.js"></script>

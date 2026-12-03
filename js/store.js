@@ -1,12 +1,28 @@
-// Lớp dữ liệu: tài khoản người dùng + giao dịch thu chi.
-// Mọi hàm đều trả về Promise để sau này đổi sang Backend thật mà không phải sửa các trang.
+// Lớp dữ liệu: tài khoản, giao dịch, hồ sơ tài chính, khoản trả góp, hũ tích lũy, hàng chờ 48 giờ, đọc ảnh bằng AI.
+// Mọi hàm đều trả về Promise để đổi sang Backend thật (FG.config.USE_MOCK = false) mà không phải sửa các trang.
+//
+// Hợp đồng API cho Backend (đường dẫn tính từ API_BASE_URL):
+//   POST /auth/register | /auth/login | /auth/demo        -> { token, user }
+//   GET  /transactions, POST /transactions, PUT|DELETE /transactions/:id
+//   GET  /me/profile, PUT /me/profile                      -> hồ sơ tài chính (thu nhập, chi cố định, mức tối thiểu)
+//   GET  /debts, POST /debts, PUT|DELETE /debts/:id, POST /debts/:id/pay { account } -> { debt, transaction }
+//   GET  /goals, POST /goals, PUT|DELETE /goals/:id, POST /goals/:id/deposit { amount }
+//   GET  /cooldowns, POST /cooldowns, PUT /cooldowns/:id
+//   POST /ai/bnpl | /ai/debts | /ai/receipt  (multipart: image, type) -> xem mock/extract-*.json
 window.FG = window.FG || {};
 (function (FG) {
   const K = {
     users: 'fg_users',
     session: 'fg_session',
     tx: (uid) => 'fg_tx_' + uid,
+    profile: (uid) => 'fg_profile_' + uid,
+    debts: (uid) => 'fg_debts_' + uid,
+    goals: (uid) => 'fg_goals_' + uid,
+    cool: (uid) => 'fg_cool_' + uid,
+    check: (uid) => 'fg_check_' + uid,
+    demoVersion: 'fg_demo_v',
   };
+  const DEMO_VERSION = '2';
   const read = (k, d) => {
     try {
       const v = JSON.parse(localStorage.getItem(k));
@@ -18,6 +34,12 @@ window.FG = window.FG || {};
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const mock = () => FG.config.USE_MOCK;
+  const uid = () => {
+    const u = FG.auth.currentUser();
+    if (!u) throw new Error('Bạn chưa đăng nhập.');
+    return u.id;
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function hash(text) {
     if (window.crypto && crypto.subtle) {
@@ -27,7 +49,13 @@ window.FG = window.FG || {};
     return 'plain:' + text;
   }
 
-  const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, opening: u.opening || {} });
+  const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, opening: u.opening || {}, onboarded: u.onboarded !== false });
+  const setSessionUser = (patch) => {
+    const s = read(K.session, null);
+    if (!s) return;
+    s.user = Object.assign({}, s.user, patch);
+    write(K.session, s);
+  };
 
   // ---------- Tài khoản ----------
   const DEMO_EMAIL = 'demo@finguard.vn';
@@ -42,7 +70,7 @@ window.FG = window.FG || {};
       email = email.trim().toLowerCase();
       if (!mock()) {
         const data = await FG.api.post('/auth/register', { name, email, password, opening });
-        write(K.session, { token: data.token, user: data.user });
+        write(K.session, { token: data.token, user: Object.assign({ onboarded: false }, data.user) });
         return data.user;
       }
       const users = read(K.users, []);
@@ -55,6 +83,7 @@ window.FG = window.FG || {};
         email,
         passHash: await hash(password),
         opening: opening || {},
+        onboarded: false,
         createdAt: new Date().toISOString(),
       };
       users.push(user);
@@ -76,7 +105,8 @@ window.FG = window.FG || {};
         throw new Error('Email hoặc mật khẩu chưa đúng.');
       }
       write(K.session, { token: 'mock-' + newId(), user: publicUser(user) });
-      return publicUser(user);
+      if (user.id === 'demo') FG.seed.ensureDemo();
+      return FG.auth.currentUser();
     },
 
     async loginDemo() {
@@ -88,20 +118,14 @@ window.FG = window.FG || {};
       const users = read(K.users, []);
       let user = users.find((u) => u.email === DEMO_EMAIL);
       if (!user) {
-        user = {
-          id: 'demo',
-          name: 'Nguyễn Văn An',
-          email: DEMO_EMAIL,
-          passHash: await hash('demo1234'),
-          opening: { cash: 3500000, bank: 2500000, ewallet: 4000000 },
-          createdAt: new Date().toISOString(),
-        };
+        user = { id: 'demo', name: 'Nguyễn Văn An', email: DEMO_EMAIL, passHash: await hash('demo1234'), opening: {}, createdAt: new Date().toISOString() };
         users.push(user);
         write(K.users, users);
+        localStorage.removeItem(K.demoVersion);
       }
-      if (!localStorage.getItem(K.tx(user.id))) write(K.tx(user.id), FG.seed.demoTransactions());
       write(K.session, { token: 'mock-demo', user: publicUser(user) });
-      return publicUser(user);
+      FG.seed.ensureDemo();
+      return FG.auth.currentUser();
     },
 
     logout() {
@@ -112,11 +136,6 @@ window.FG = window.FG || {};
 
   // ---------- Giao dịch ----------
   const sortTx = (a, b) => (a.date === b.date ? (b.createdAt || '').localeCompare(a.createdAt || '') : b.date.localeCompare(a.date));
-  const myKey = () => {
-    const u = FG.auth.currentUser();
-    if (!u) throw new Error('Bạn chưa đăng nhập.');
-    return K.tx(u.id);
-  };
   const clean = (t) => ({
     type: t.type === 'income' ? 'income' : 'expense',
     amount: Math.round(Number(t.amount) || 0),
@@ -129,43 +148,265 @@ window.FG = window.FG || {};
   FG.tx = {
     async list() {
       if (!mock()) return (await FG.api.get('/transactions')).sort(sortTx);
-      return read(myKey(), []).sort(sortTx);
+      return read(K.tx(uid()), []).sort(sortTx);
     },
     async get(id) {
       if (!mock()) return FG.api.get('/transactions/' + id);
-      return read(myKey(), []).find((t) => t.id === id) || null;
+      return read(K.tx(uid()), []).find((t) => t.id === id) || null;
     },
     async add(data) {
       if (!mock()) return FG.api.post('/transactions', clean(data));
-      const all = read(myKey(), []);
+      const all = read(K.tx(uid()), []);
       const t = { id: newId(), ...clean(data), createdAt: new Date().toISOString() };
       all.push(t);
-      write(myKey(), all);
+      write(K.tx(uid()), all);
       return t;
     },
     async update(id, data) {
       if (!mock()) return FG.api.put('/transactions/' + id, clean(data));
-      const all = read(myKey(), []);
+      const all = read(K.tx(uid()), []);
       const i = all.findIndex((t) => t.id === id);
       if (i < 0) throw new Error('Không tìm thấy giao dịch này. Có thể nó đã bị xóa.');
       all[i] = { ...all[i], ...clean(data) };
-      write(myKey(), all);
+      write(K.tx(uid()), all);
       return all[i];
     },
     async remove(id) {
       if (!mock()) return FG.api.del('/transactions/' + id);
-      const all = read(myKey(), []);
+      const all = read(K.tx(uid()), []);
       const t = all.find((x) => x.id === id);
-      write(myKey(), all.filter((x) => x.id !== id));
+      write(K.tx(uid()), all.filter((x) => x.id !== id));
       return t;
     },
     // Dùng cho nút "Hoàn tác" sau khi xóa
     async restore(t) {
       if (!mock()) return FG.api.post('/transactions', clean(t));
-      const all = read(myKey(), []);
+      const all = read(K.tx(uid()), []);
       all.push(t);
-      write(myKey(), all);
+      write(K.tx(uid()), all);
       return t;
+    },
+  };
+
+  // ---------- Hồ sơ tài chính (nhập ở trang Thiết lập) ----------
+  const cleanProfile = (p) => ({
+    onboarded: true,
+    income: Math.round(Number(p.income) || 0),
+    incomeLabel: (p.incomeLabel || '').trim().slice(0, 60) || 'Thu nhập hàng tháng',
+    payday: Math.min(31, Math.max(1, Number(p.payday) || 1)),
+    livingMonthly: Math.round(Number(p.livingMonthly) || 0),
+    buffer: Math.round(Number(p.buffer) || 0),
+    fixed: (p.fixed || [])
+      .filter((f) => f.name && Number(f.amount) > 0)
+      .map((f) => ({ id: f.id || newId(), name: String(f.name).trim().slice(0, 40), amount: Math.round(Number(f.amount)), day: Math.min(31, Math.max(1, Number(f.day) || 1)) })),
+    // Kế hoạch bù đắp dòng tiền (khi vẫn mua dù có cảnh báo): bớt perDay đồng chi sinh hoạt mỗi ngày đến ngày until
+    plan: p.plan && p.plan.perDay > 0 && p.plan.until >= FG.date.today() ? { perDay: Math.round(p.plan.perDay), until: p.plan.until, item: p.plan.item || '', cuts: p.plan.cuts || [] } : null,
+  });
+
+  FG.profile = {
+    async get() {
+      if (!mock()) return FG.api.get('/me/profile');
+      return read(K.profile(uid()), { onboarded: false, income: 0, payday: 1, fixed: [], livingMonthly: 0, buffer: 0 });
+    },
+    async save(p) {
+      const data = cleanProfile(p);
+      if (!mock()) {
+        const saved = await FG.api.put('/me/profile', data);
+        setSessionUser({ onboarded: true });
+        return saved;
+      }
+      write(K.profile(uid()), data);
+      const users = read(K.users, []);
+      const u = users.find((x) => x.id === uid());
+      if (u) {
+        u.onboarded = true;
+        write(K.users, users);
+      }
+      setSessionUser({ onboarded: true });
+      return data;
+    },
+    async setPlan(plan) {
+      const p = await FG.profile.get();
+      return FG.profile.save(Object.assign({}, p, { plan }));
+    },
+  };
+
+  // ---------- Khoản trả góp / mua trước trả sau ----------
+  const cleanDebt = (d) => ({
+    platform: String(d.platform || 'Khác').trim().slice(0, 30),
+    item: String(d.item || '').trim().slice(0, 60),
+    amount: Math.round(Number(d.amount) || 0),
+    count: Math.min(36, Math.max(1, Number(d.count) || 1)),
+    firstDue: d.firstDue,
+    paid: Math.max(0, Number(d.paid) || 0),
+    source: d.source || 'manual',
+  });
+
+  FG.debts = {
+    async list() {
+      if (!mock()) return FG.api.get('/debts');
+      return read(K.debts(uid()), []);
+    },
+    async add(d) {
+      if (!mock()) return FG.api.post('/debts', cleanDebt(d));
+      const all = read(K.debts(uid()), []);
+      const debt = { id: newId(), ...cleanDebt(d), createdAt: new Date().toISOString() };
+      all.push(debt);
+      write(K.debts(uid()), all);
+      return debt;
+    },
+    async update(id, d) {
+      if (!mock()) return FG.api.put('/debts/' + id, cleanDebt(d));
+      const all = read(K.debts(uid()), []);
+      const i = all.findIndex((x) => x.id === id);
+      if (i < 0) throw new Error('Không tìm thấy khoản trả góp này.');
+      all[i] = { ...all[i], ...cleanDebt({ ...all[i], ...d }) };
+      write(K.debts(uid()), all);
+      return all[i];
+    },
+    async remove(id) {
+      if (!mock()) return FG.api.del('/debts/' + id);
+      const all = read(K.debts(uid()), []);
+      write(K.debts(uid()), all.filter((x) => x.id !== id));
+    },
+    // Trả kỳ tiếp theo: tăng số kỳ đã trả + ghi một khoản chi "Trả góp"
+    async pay(id, account) {
+      if (!mock()) return FG.api.post('/debts/' + id + '/pay', { account });
+      const all = read(K.debts(uid()), []);
+      const d = all.find((x) => x.id === id);
+      if (!d) throw new Error('Không tìm thấy khoản trả góp này.');
+      const due = FG.cashflow.nextDue(d);
+      if (!due) throw new Error('Khoản này đã trả hết.');
+      d.paid = (d.paid || 0) + 1;
+      write(K.debts(uid()), all);
+      const transaction = await FG.tx.add({
+        type: 'expense',
+        category: 'installment',
+        account: account || 'ewallet',
+        amount: due.amount,
+        date: FG.date.today(),
+        note: `${d.platform}, ${d.item} (kỳ ${due.index}/${due.total})`,
+      });
+      return { debt: d, transaction };
+    },
+    // Hoàn tác "Đã trả"
+    async unpay(id, txId) {
+      if (!mock()) return FG.api.post('/debts/' + id + '/unpay', { transactionId: txId });
+      const all = read(K.debts(uid()), []);
+      const d = all.find((x) => x.id === id);
+      if (d && d.paid > 0) d.paid -= 1;
+      write(K.debts(uid()), all);
+      if (txId) await FG.tx.remove(txId);
+    },
+  };
+
+  // ---------- Hũ tích lũy (tiền để riêng, không tính vào số dư khả dụng) ----------
+  FG.goals = {
+    async list() {
+      if (!mock()) return FG.api.get('/goals');
+      return read(K.goals(uid()), []);
+    },
+    async add(g) {
+      const data = {
+        name: String(g.name || '').trim().slice(0, 60),
+        target: Math.round(Number(g.target) || 0),
+        saved: Math.round(Number(g.saved) || 0),
+        days: Math.max(1, Number(g.days) || 30),
+        perDay: Math.round(Number(g.perDay) || 0),
+        source: g.source || 'manual',
+        link: g.link || null,
+        status: 'saving',
+      };
+      if (!data.perDay) data.perDay = Math.ceil((data.target - data.saved) / data.days / 1000) * 1000;
+      if (!mock()) return FG.api.post('/goals', data);
+      const all = read(K.goals(uid()), []);
+      const goal = { id: newId(), ...data, createdAt: new Date().toISOString() };
+      all.push(goal);
+      write(K.goals(uid()), all);
+      return goal;
+    },
+    async deposit(id, amount) {
+      if (!mock()) return FG.api.post('/goals/' + id + '/deposit', { amount });
+      const all = read(K.goals(uid()), []);
+      const g = all.find((x) => x.id === id);
+      if (!g) throw new Error('Không tìm thấy hũ này.');
+      g.saved = Math.max(0, g.saved + Math.round(amount));
+      if (g.saved >= g.target && g.status === 'saving') g.status = 'ready';
+      if (g.saved < g.target && g.status === 'ready') g.status = 'saving';
+      write(K.goals(uid()), all);
+      return g;
+    },
+    async update(id, patch) {
+      if (!mock()) return FG.api.put('/goals/' + id, patch);
+      const all = read(K.goals(uid()), []);
+      const g = all.find((x) => x.id === id);
+      if (!g) throw new Error('Không tìm thấy hũ này.');
+      Object.assign(g, patch);
+      write(K.goals(uid()), all);
+      return g;
+    },
+    async remove(id) {
+      if (!mock()) return FG.api.del('/goals/' + id);
+      write(K.goals(uid()), read(K.goals(uid()), []).filter((x) => x.id !== id));
+    },
+  };
+
+  // ---------- Hàng chờ 48 giờ ----------
+  const COOL_MS = 48 * 3600 * 1000;
+  FG.cooldowns = {
+    HOURS: 48,
+    async list() {
+      if (!mock()) return FG.api.get('/cooldowns');
+      return read(K.cool(uid()), []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async add(item) {
+      const now = Date.now();
+      const data = {
+        item: item.name,
+        platform: item.platform,
+        total: item.total,
+        count: item.count,
+        amount: item.amount,
+        dueDay: item.dueDay,
+        status: 'waiting',
+        until: new Date(now + COOL_MS).toISOString(),
+      };
+      if (!mock()) return FG.api.post('/cooldowns', data);
+      const all = read(K.cool(uid()), []);
+      const c = { id: newId(), ...data, createdAt: new Date(now).toISOString() };
+      all.push(c);
+      write(K.cool(uid()), all);
+      return c;
+    },
+    async setStatus(id, status) {
+      if (!mock()) return FG.api.put('/cooldowns/' + id, { status });
+      const all = read(K.cool(uid()), []);
+      const c = all.find((x) => x.id === id);
+      if (!c) throw new Error('Không tìm thấy món này trong hàng chờ.');
+      c.status = status;
+      c.decidedAt = new Date().toISOString();
+      write(K.cool(uid()), all);
+      return c;
+    },
+  };
+
+  // ---------- Lần kiểm tra giỏ hàng gần nhất (trang Kiểm tra -> trang Kết quả) ----------
+  FG.check = {
+    get: () => read(K.check(uid()), null),
+    set: (c) => write(K.check(uid()), Object.assign({ at: new Date().toISOString() }, c)),
+    clear: () => localStorage.removeItem(K.check(uid())),
+  };
+
+  // ---------- Đọc ảnh bằng AI ----------
+  // kind: 'bnpl' (giỏ hàng trả góp), 'debts' (danh sách khoản đang trả), 'receipt' (hóa đơn / biến động số dư)
+  FG.ai = {
+    async extract(kind, blob, fields) {
+      if (!mock()) return FG.api.upload('/ai/' + kind, blob, fields);
+      const [res] = await Promise.all([fetch('mock/extract-' + kind + '.json', { cache: 'no-store' }), wait(1500)]);
+      if (!res.ok) throw new Error('Chưa đọc được ảnh. Thử lại hoặc nhập tay.');
+      const data = await res.json();
+      if (kind === 'receipt') return data[(fields && fields.type) || 'expense'];
+      return data;
     },
   };
 
@@ -178,6 +419,11 @@ window.FG = window.FG || {};
         acc[t.account] = (acc[t.account] || 0) + (t.type === 'income' ? t.amount : -t.amount);
       });
       return { ...acc, total: Object.values(acc).reduce((a, b) => a + b, 0) };
+    },
+    // Tiền đã để vào hũ: vẫn nằm trong tài khoản nhưng không được tiêu
+    reserved: (goals) => (goals || []).filter((g) => g.status !== 'done').reduce((a, g) => a + (g.saved || 0), 0),
+    available(user, txs, goals) {
+      return FG.calc.balances(user, txs).total - FG.calc.reserved(goals);
     },
     totals(txs) {
       let income = 0;
@@ -222,10 +468,13 @@ window.FG = window.FG || {};
     },
   };
 
-  // ---------- Dữ liệu demo ----------
+  // ---------- Dữ liệu demo (khớp mock/dashboard.json) ----------
+  const firstDueFromDay = (dueDay, paid) => FG.cashflow.firstDueFromDay(dueDay, paid);
+
   FG.seed = {
-    demoTransactions() {
-      let s = 20261202;
+    firstDueFromDay,
+    demoTransactions(debts) {
+      let s = 20261203;
       const rnd = () => {
         s = (s + 0x6d2b79f5) | 0;
         let t = Math.imul(s ^ (s >>> 15), 1 | s);
@@ -236,9 +485,10 @@ window.FG = window.FG || {};
       const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
       const out = [];
       const add = (date, type, category, account, amount, note) =>
-        out.push({ id: newId() + out.length, type, category, account, amount, date, note, createdAt: date + 'T' + String(8 + (out.length % 12)).padStart(2, '0') + ':00:00' });
+        out.push({ id: newId() + out.length, type, category, account, amount, date, note, createdAt: date + 'T' + String(7 + (out.length % 14)).padStart(2, '0') + ':00:00' });
 
       const today = FG.date.today();
+      const start = FG.date.addDays(today, -89);
       for (let i = 89; i >= 0; i--) {
         const d = FG.date.addDays(today, -i);
         const dt = FG.date.parse(d);
@@ -246,25 +496,109 @@ window.FG = window.FG || {};
         const dow = dt.getDay();
         const m = dt.getMonth() + 1;
 
-        if (day === 1) add(d, 'expense', 'housing', 'bank', 4500000, 'Tiền nhà tháng ' + m);
-        if (day === 5) add(d, 'income', 'salary', 'bank', 18000000, 'Lương tháng ' + (m === 1 ? 12 : m - 1));
-        if (day === 10) add(d, 'expense', 'bills', 'bank', between(380000, 540000), 'Tiền điện');
-        if (day === 12) add(d, 'expense', 'bills', 'bank', 220000, 'Internet');
-        if (day === 15) add(d, 'expense', 'education', 'bank', 650000, 'Học phí tiếng Anh');
-        if (day === 20 && rnd() < 0.7) add(d, 'income', 'freelance', 'bank', between(2000000, 4500000), pick(['Thiết kế logo', 'Dự án landing page', 'Chụp ảnh sản phẩm']));
-        if (day === 25) add(d, 'income', 'interest', 'bank', between(45000, 62000), 'Lãi tiết kiệm');
+        if (day === 16) {
+          add(d, 'income', 'gift', 'bank', 2500000, 'Bố mẹ gửi tiền tháng ' + m);
+          add(d, 'income', 'freelance', 'ewallet', 1500000, 'Lương part-time quán cà phê');
+        }
+        if (day === 15) add(d, 'expense', 'housing', 'bank', 1200000, 'Tiền phòng trọ tháng ' + m);
+        if (day === 12) add(d, 'expense', 'bills', 'ewallet', 90000, 'Gói cước 4G');
+        if (day === 25) add(d, 'expense', 'bills', 'bank', between(220000, 280000), 'Điện nước');
 
-        if (rnd() < 0.85) add(d, 'expense', 'food', 'cash', between(20000, 45000), pick(['Bánh mì', 'Phở bò', 'Xôi', 'Bún chả']));
-        add(d, 'expense', 'food', 'bank', between(35000, 75000), pick(['Cơm trưa', 'Cơm văn phòng', 'Bún bò', '']));
-        if (rnd() < 0.45) add(d, 'expense', 'food', 'ewallet', between(29000, 65000), pick(['Cà phê', 'Trà sữa', 'Cà phê với bạn']));
-        if (dow === 1 || dow === 4) add(d, 'expense', 'transport', 'bank', between(65000, 90000), 'Đổ xăng');
-        if (rnd() < 0.12) add(d, 'expense', 'transport', 'ewallet', between(35000, 120000), 'Xe ôm công nghệ');
-        if (rnd() < 0.11) add(d, 'expense', 'shopping', 'bank', between(150000, 900000), pick(['Đồ dùng nhà', 'Quần áo', 'Mua online', 'Giày']));
-        if ((dow === 0 || dow === 6) && rnd() < 0.55) add(d, 'expense', 'entertainment', 'bank', between(120000, 420000), pick(['Xem phim', 'Đi chơi cuối tuần', 'Ăn tối với bạn']));
-        if (rnd() < 0.04) add(d, 'expense', 'health', 'cash', between(80000, 320000), 'Thuốc');
-        if (rnd() < 0.02) add(d, 'income', 'gift', 'cash', between(200000, 1000000), 'Mẹ cho');
+        if (rnd() < 0.7) add(d, 'expense', 'food', 'cash', between(15000, 35000), pick(['Bánh mì', 'Xôi', 'Cơm tấm', 'Bún riêu', '']));
+        if (rnd() < 0.6) add(d, 'expense', 'food', 'ewallet', between(25000, 55000), pick(['Cơm trưa căng tin', 'Trà sữa', 'Cà phê', 'Cơm tối']));
+        if (dow === 1) add(d, 'expense', 'transport', 'cash', 50000, 'Đổ xăng');
+        if (rnd() < 0.12) add(d, 'expense', 'transport', 'ewallet', between(15000, 40000), 'Xe ôm công nghệ');
+        if (rnd() < 0.06) add(d, 'expense', 'shopping', 'ewallet', between(80000, 350000), pick(['Shopee', 'Đồ dùng phòng trọ', 'Áo phông']));
+        if ((dow === 0 || dow === 6) && rnd() < 0.35) add(d, 'expense', 'entertainment', 'ewallet', between(50000, 180000), pick(['Xem phim', 'Đi chơi với bạn', 'Karaoke']));
+        if (rnd() < 0.04) add(d, 'expense', 'education', 'cash', between(30000, 150000), pick(['Photo tài liệu', 'Sách giáo trình']));
+        if (rnd() < 0.03) add(d, 'expense', 'health', 'cash', between(40000, 160000), 'Thuốc');
       }
+      // các kỳ trả góp đã trả trong 90 ngày qua
+      (debts || []).forEach((dbt) =>
+        FG.cashflow
+          .dues(dbt)
+          .filter((x) => x.paid && x.date >= start && x.date <= today)
+          .forEach((x) => add(x.date, 'expense', 'installment', 'ewallet', x.amount, `${dbt.platform}, ${dbt.item} (kỳ ${x.index}/${x.total})`))
+      );
       return out;
+    },
+
+    // Ghi toàn bộ dữ liệu demo theo mock/dashboard.json (nhúng sẵn ở đây để chạy được cả khi mở file trực tiếp)
+    applyDemo() {
+      const D = FG.seed.DEMO;
+      const debts = D.debts.map((d, i) => ({ id: 'demo-d' + i, platform: d.platform, item: d.item, amount: d.amount, count: d.count, paid: d.paid, firstDue: firstDueFromDay(d.dueDay, d.paid), source: 'ai' }));
+      const txs = FG.seed.demoTransactions(debts);
+      // số dư đầu kỳ được chọn sao cho số dư cuối cùng khớp D.balances
+      const opening = {};
+      FG.ACCOUNTS.forEach((a) => {
+        const net = txs.filter((t) => t.account === a.id).reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
+        opening[a.id] = D.balances[a.id] - net;
+      });
+      const now = Date.now();
+      const goals = D.goals.map((g, i) => ({ id: 'demo-g' + i, name: g.name, target: g.target, saved: g.saved, perDay: g.perDay, days: g.days, source: 'manual', status: 'saving', createdAt: new Date(now - 10 * 864e5).toISOString() }));
+      const cool = D.cooldowns.map((c, i) => ({
+        id: 'demo-c' + i,
+        item: c.name,
+        platform: c.platform,
+        total: c.total,
+        count: c.count,
+        amount: c.amount,
+        dueDay: c.dueDay,
+        status: c.status,
+        createdAt: new Date(now - c.hoursAgo * 3600e3).toISOString(),
+        until: new Date(now - c.hoursAgo * 3600e3 + COOL_MS).toISOString(),
+        decidedAt: new Date(now - (c.hoursAgo - 49) * 3600e3).toISOString(),
+      }));
+
+      const users = read(K.users, []);
+      const u = users.find((x) => x.id === 'demo');
+      if (u) {
+        u.opening = opening;
+        u.onboarded = true;
+        write(K.users, users);
+      }
+      write(K.tx('demo'), txs);
+      write(K.profile('demo'), cleanProfile(D.profile));
+      write(K.debts('demo'), debts);
+      write(K.goals('demo'), goals);
+      write(K.cool('demo'), cool);
+      localStorage.removeItem(K.check('demo'));
+      localStorage.setItem(K.demoVersion, DEMO_VERSION);
+      const cur = FG.auth.currentUser();
+      if (cur && cur.id === 'demo') setSessionUser({ opening, onboarded: true });
+    },
+    // Tài khoản demo cũ (bản 1) được làm mới sang kịch bản sinh viên
+    ensureDemo() {
+      if (!mock()) return;
+      const cur = FG.auth.currentUser();
+      if (cur && cur.id === 'demo' && localStorage.getItem(K.demoVersion) !== DEMO_VERSION) FG.seed.applyDemo();
+    },
+    resetDemo() {
+      localStorage.removeItem(K.demoVersion);
+      FG.seed.ensureDemo();
+    },
+
+    // Bản sao của mock/dashboard.json
+    DEMO: {
+      profile: {
+        income: 4000000,
+        payday: 16,
+        incomeLabel: 'Bố mẹ gửi + lương part-time',
+        livingMonthly: 2250000,
+        buffer: 300000,
+        fixed: [
+          { name: 'Tiền phòng trọ', amount: 1200000, day: 15 },
+          { name: 'Gói cước 4G', amount: 90000, day: 12 },
+          { name: 'Điện nước', amount: 250000, day: 25 },
+        ],
+      },
+      balances: { cash: 350000, bank: 3300000, ewallet: 450000 },
+      debts: [
+        { platform: 'SPayLater', item: 'Tai nghe Bluetooth', amount: 350000, count: 3, paid: 1, dueDay: 10 },
+        { platform: 'MoMo Trả sau', item: 'Áo khoác gió', amount: 200000, count: 3, paid: 0, dueDay: 15 },
+      ],
+      goals: [{ name: 'Quỹ dự phòng', target: 2000000, saved: 500000, perDay: 25000, days: 60 }],
+      cooldowns: [{ name: 'Tai nghe gaming', platform: 'Kredivo', total: 890000, count: 3, amount: 297000, dueDay: 5, status: 'dropped', hoursAgo: 70 }],
     },
   };
 })(window.FG);
