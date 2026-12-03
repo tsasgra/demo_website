@@ -14,13 +14,13 @@
   main{padding:18px 16px 110px}
   .page-head{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
   .page-head h1{font-size:22px}
-  .note{border-radius:var(--r-lg) var(--r-lg) 0 0}
-  .note::before{inset:7px;border-radius:var(--r-md) var(--r-md) 0 0}
+  .note{border-radius:var(--r-note)}
+  .note::before{inset:7px;border-radius:calc(var(--r-note) - 7px)}
   .row-amt{font-size:19px}
   .tabbar{display:grid;grid-template-columns:1fr 76px 1fr;align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:30;height:68px;padding-bottom:env(safe-area-inset-bottom);background:color-mix(in srgb,var(--surface) 96%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--faint);text-decoration:none;padding:8px 0}
   .tabbar a[aria-current="page"]{color:var(--text)}
-  .tabbar .tab-add{justify-self:center;width:56px;height:56px;padding:0;border-radius:var(--r-lg) var(--r-lg) 0 0;border:0;background:var(--btn);color:var(--btn-fg);display:grid;place-items:center;transform:translateY(-12px);box-shadow:0 10px 24px var(--btn-shadow);text-decoration:none}
+  .tabbar .tab-add{justify-self:center;width:56px;height:56px;padding:0;border-radius:var(--r-lg);border:0;background:var(--btn);color:var(--btn-fg);display:grid;place-items:center;transform:translateY(-12px);box-shadow:0 10px 24px var(--btn-shadow);text-decoration:none}
   .tabbar .tab-add[aria-current="page"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent);color:var(--btn-fg)}
   .toast{bottom:88px}
 
@@ -41,14 +41,14 @@
   .spend-col + .spend-col{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
   .donut{width:176px}
   .chart{height:220px}
-  .recent{padding:18px 16px 6px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+  .recent{padding:18px 16px 6px;border-radius:var(--r-lg)}
   dialog.sheet{width:100vw;height:auto;max-height:92dvh;margin:auto 0 0;border-left:0;border-top:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0}
   dialog.sheet[open]{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}
   .sheet-amount input{font-size:52px}
   .pad button{height:44px}
 
   /* Ghi thu chi */
-  .entry{padding:8px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+  .entry{padding:8px;border-radius:var(--r-lg)}
   .e-note{padding:18px 18px 0;min-height:0}
   .e-top{flex-wrap:wrap}
   .e-label{margin-top:16px}
@@ -69,7 +69,7 @@
   .e-hint{display:none}
   .e-foot{flex-wrap:wrap}
   .e-foot .btn-lg{flex:1;min-width:0}
-  .today{padding:18px 16px 6px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+  .today{padding:18px 16px 6px;border-radius:var(--r-lg)}
 
   /* Sổ giao dịch */
   .head-actions{order:2}
@@ -115,7 +115,7 @@
   .tabbar{grid-template-columns:repeat(2,1fr) 72px repeat(2,1fr)}
   .tabbar a{font-size:11px}
   .tabbar a span{white-space:nowrap}
-  .tabbar .tab-add{width:60px;height:60px;border-radius:var(--r-lg) var(--r-lg) 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-size:10.5px;font-weight:700;color:var(--btn-fg)}
+  .tabbar .tab-add{width:60px;height:60px;border-radius:var(--r-lg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-size:10.5px;font-weight:700;color:var(--btn-fg)}
   .tabbar .tab-add[aria-current="page"]{color:var(--btn-fg)}
 
   .steps{gap:6px;margin-bottom:16px}
@@ -125,7 +125,7 @@
   .ob-step h2{font-size:19px}
   .bm-row input{font-size:48px}
   .fixed-cols{display:none}
-  .fixed-list li{grid-template-columns:minmax(0,1fr) 36px;grid-template-areas:"n x" "a a" "d d";padding:10px;border:1px solid var(--line);border-radius:var(--r-md) var(--r-md) 0 0}
+  .fixed-list li{grid-template-columns:minmax(0,1fr) 36px;grid-template-areas:"n x" "a a" "d d";padding:10px;border:1px solid var(--line);border-radius:var(--r-md)}
   .fixed-list [data-f=name]{grid-area:n}
   .fixed-list [data-f=amount]{grid-area:a}
   .fixed-list [data-f=day]{grid-area:d}
@@ -170,7 +170,7 @@
   .rv-foot .btn{width:100%}
   .gd-ctx{padding:18px 16px}
 
-  .verdict{padding:20px 18px 18px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+  .verdict{padding:20px 18px 18px;border-radius:var(--r-lg)}
   .vd-h{font-size:19px;margin-top:14px}
   .vd-num{font-size:64px}
   .vd-sub{font-size:14px}
