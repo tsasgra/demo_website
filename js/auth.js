@@ -128,7 +128,7 @@
         await FG.auth.login({ email: f.elements.email.value.trim(), password: f.elements.password.value });
         location.replace('index.html');
       } catch (err) {
-        formErr(f, err.message + ' Kiểm tra lại, hoặc dùng tài khoản demo bên dưới.');
+        formErr(f, err.message + ' Kiểm tra lại, hoặc dùng tài khoản khách bên dưới.');
         f.elements.password.focus();
         f.elements.password.select();
       }
@@ -156,11 +156,16 @@
     });
   });
 
-  const demoBtn = $('demoBtn');
-  demoBtn.addEventListener('click', () =>
-    busy(demoBtn, 'Đang mở tài khoản demo…', async () => {
-      await FG.auth.loginDemo();
-      location.replace('index.html');
+  const guestBtn = $('guestBtn');
+  if (FG.auth.guestOnDevice()) {
+    guestBtn.textContent = 'Mở lại tài khoản khách';
+    $('guestNote').textContent = 'Trình duyệt này đã có tài khoản khách, dữ liệu vẫn còn nguyên. Dữ liệu chỉ lưu ở đây: đổi máy hoặc xóa dữ liệu trình duyệt là mất.';
+  }
+  guestBtn.addEventListener('click', () =>
+    busy(guestBtn, 'Đang mở tài khoản khách…', async () => {
+      const user = await FG.auth.loginGuest();
+      // Lần đầu: vào Thiết lập tài chính; đã dùng trên máy này rồi: vào thẳng Tổng quan
+      location.replace(user.onboarded ? 'index.html' : 'onboarding.html');
     })
   );
 
